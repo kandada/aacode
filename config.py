@@ -855,10 +855,6 @@ class Settings:
                 if target in (key, candidate_name):
                     entry = dict(candidate)
                     break
-            if not entry and self.model.default_model in models:
-                candidate = models[self.model.default_model]
-                if isinstance(candidate, dict):
-                    entry = dict(candidate)
         def _positive_int(value: Any) -> Optional[int]:
             """Treat 0/negative/empty legacy values as unset."""
             try:
@@ -894,7 +890,7 @@ class Settings:
         )
 
         merged = {
-            "name": entry.get("name") or self.model.name or "deepseek-chat",
+            "name": entry.get("name") or target or "deepseek-chat",
             "api_key": os.getenv("LLM_API_KEY") or entry.get("api_key") or self.model.api_key,
             "base_url": os.getenv("LLM_API_URL") or entry.get("base_url") or self.model.base_url,
             "temperature": self.model.temperature,
