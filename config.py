@@ -57,14 +57,15 @@ class ModelConfig:
         self.name = os.getenv("LLM_MODEL_NAME") or self.name or "deepseek-chat"
         self.gateway = os.getenv("LLM_GATEWAY") or self.gateway or "openai"
 
-        # 多模态配置（环境变量优先）
+        # Always infer gateway/base_url from the model name.  The multimodal
+        # flag must not disable route detection: setting LLM_MULTIMODAL used to
+        # leave a MiniMax/Kimi custom model on the OpenAI gateway.
+        self._auto_detect_model_config()
+
+        # 多模态配置（环境变量优先，但只覆盖能力标记）
         llm_multimodal = os.getenv("LLM_MULTIMODAL")
         if llm_multimodal is not None:
-            # 环境变量可以覆盖自动检测
             self.multimodal = llm_multimodal.lower() in ["true", "1", "yes", "on"]
-        else:
-            # 根据模型名称自动设置多模态和网关
-            self._auto_detect_model_config()
 
     def _auto_detect_model_config(self):
         """根据模型名称自动检测配置"""
@@ -576,6 +577,15 @@ class Settings:
                 if config_data is None:
                     config_data = {}
 
+                # Capture the user's original model fields before package
+                # defaults are merged in. Used below to distinguish an explicit
+                # route from metadata copied from the default catalog.
+                raw_model_config = (
+                    config_data.get("model")
+                    if isinstance(config_data, dict) and isinstance(config_data.get("model"), dict)
+                    else None
+                )
+
                 # 对非 package 来源的配置做缺失字段合并（老用户升级兼容）
                 if self.config_source not in ("package", "none"):
                     merged = self._merge_with_defaults(config_data)
@@ -609,6 +619,24 @@ class Settings:
                 if config_data:
                     self._update_from_dict(config_data)
                     self._normalize_compat_settings()
+
+                    # A flat YAML model name without base_url/gateway is a
+                    # complete route request, but ModelConfig was constructed
+                    # before the file was read. Re-run name inference on the
+                    # merged config so MiniMax/Claude-style names do not keep
+                    # the package default DeepSeek endpoint.
+                    if (
+                        isinstance(raw_model_config, dict)
+                        and str(raw_model_config.get("name") or "").strip()
+                        and not str(raw_model_config.get("base_url") or "").strip()
+                        and not str(raw_model_config.get("gateway") or "").strip()
+                    ):
+                        saved_multimodal = self.model.multimodal
+                        self.model.base_url = None
+                        self.model.gateway = "openai"
+                        self.model._auto_detect_model_config()
+                        if "multimodal" in raw_model_config:
+                            self.model.multimodal = saved_multimodal
             except Exception as e:
                 print(t("config.load_error", e=str(e)))
 
@@ -837,74 +865,122 @@ class Settings:
         for key in ("compact_trigger_tokens", "compact_keep_rounds", "compact_protect_first_rounds", "compact_protect_user_rounds"):
             setattr(self.context, key, max(0, _as_int(getattr(self.context, key, 0), 0)))
 
-    def get_model_profile(self, name: Optional[str] = None) -> Dict[str, Any]:
-        """Resolve the effective config for one model name/key.
+    def _lookup_catalog_entry(self, target: str) -> Optional[Dict[str, Any]]:
+        """Exact lookup in the configured model catalog.
 
-        The flat ``model`` section remains the fallback for old configs. A
-        matching entry in ``model.models`` overrides route metadata such as
-        ``context_window``, ``max_output_tokens`` and ``pricing``.
+        Keys win over display names, and the catalog is never used as a
+        fallback registry: a miss returns None so the caller can preserve the
+        requested model and its flat route.
         """
-        target = name or os.getenv("LLM_MODEL_NAME") or self.model.name
-        entry: Dict[str, Any] = {}
         models = self.model.models if isinstance(self.model.models, dict) else {}
-        if models:
-            for key, candidate in models.items():
-                if not isinstance(candidate, dict):
-                    continue
-                candidate_name = str(candidate.get("name") or key)
-                if target in (key, candidate_name):
-                    entry = dict(candidate)
-                    break
-        def _positive_int(value: Any) -> Optional[int]:
-            """Treat 0/negative/empty legacy values as unset."""
-            try:
-                number = int(value)
-            except (TypeError, ValueError):
-                return None
-            return number if number > 0 else None
+        if not target:
+            return None
+        for key, candidate in models.items():
+            if isinstance(candidate, dict) and str(key) == target:
+                return dict(candidate)
+        for candidate in models.values():
+            if not isinstance(candidate, dict):
+                continue
+            if candidate.get("name") is not None and str(candidate["name"]) == target:
+                return dict(candidate)
+        return None
 
-        # Old configs may contain context_window/max_output_tokens/max_tokens
-        # as 0. Treat those as unset and resolve safe defaults; otherwise the
-        # value propagates to the API as max_tokens=0 and requests fail.
-        entry_context = _positive_int(
-            entry.get("context_window") or entry.get("contextWindow")
+    @staticmethod
+    def _positive_model_int(value: Any) -> Optional[int]:
+        """Treat 0/negative/empty legacy values as unset."""
+        try:
+            number = int(value)
+        except (TypeError, ValueError):
+            return None
+        return number if number > 0 else None
+
+    def _build_model_profile(
+        self, target: str, entry: Optional[Dict[str, Any]]
+    ) -> Dict[str, Any]:
+        """Build one effective route from an exact catalog entry or flat config."""
+        data: Dict[str, Any] = entry or {}
+
+        entry_context = self._positive_model_int(
+            data.get("context_window") or data.get("contextWindow")
         )
-        entry_max_output = _positive_int(
-            entry.get("max_output_tokens") or entry.get("maxOutputTokens")
+        entry_max_output = self._positive_model_int(
+            data.get("max_output_tokens") or data.get("maxOutputTokens")
         )
-        entry_max_tokens = _positive_int(entry.get("max_tokens"))
+        entry_max_tokens = self._positive_model_int(data.get("max_tokens"))
         base_max_tokens = (
-            _positive_int(self.model.max_tokens) or DEFAULT_MAX_OUTPUT_TOKENS
+            self._positive_model_int(self.model.max_tokens)
+            or DEFAULT_MAX_OUTPUT_TOKENS
         )
-        max_tokens = entry_max_tokens or entry_max_output or base_max_tokens
+
+        # max_tokens is the field the HTTP clients actually send. Keep it in
+        # sync with the canonical max_output_tokens, including flat configs.
+        max_tokens = (
+            entry_max_output
+            or entry_max_tokens
+            or self._positive_model_int(self.model.max_output_tokens)
+            or base_max_tokens
+        )
         max_output_tokens = (
             entry_max_output
             or entry_max_tokens
-            or _positive_int(self.model.max_output_tokens)
+            or self._positive_model_int(self.model.max_output_tokens)
             or DEFAULT_MAX_OUTPUT_TOKENS
         )
         context_window = (
             entry_context
-            or _positive_int(self.model.context_window)
+            or self._positive_model_int(self.model.context_window)
             or int(self.context.max_context_length or DEFAULT_CONTEXT_WINDOW)
         )
 
+        name = data.get("name") or target or "deepseek-chat"
         merged = {
-            "name": entry.get("name") or target or "deepseek-chat",
-            "api_key": os.getenv("LLM_API_KEY") or entry.get("api_key") or self.model.api_key,
-            "base_url": os.getenv("LLM_API_URL") or entry.get("base_url") or self.model.base_url,
+            "name": str(name),
+            "api_key": (
+                os.getenv("LLM_API_KEY")
+                or data.get("api_key")
+                or self.model.api_key
+                or os.getenv("OPENAI_API_KEY")
+            ),
+            "base_url": (
+                os.getenv("LLM_API_URL")
+                or data.get("base_url")
+                or self.model.base_url
+                or os.getenv("OPENAI_BASE_URL")
+            ),
             "temperature": self.model.temperature,
             "max_tokens": max_tokens,
             "context_window": context_window,
             "max_output_tokens": max_output_tokens,
-            "gateway": os.getenv("LLM_GATEWAY") or entry.get("gateway") or self.model.gateway or "openai",
-            "multimodal": bool(entry.get("multimodal", self.model.multimodal)),
+            "gateway": (
+                os.getenv("LLM_GATEWAY")
+                or data.get("gateway")
+                or self.model.gateway
+                or "openai"
+            ),
+            "multimodal": bool(data.get("multimodal", self.model.multimodal)),
         }
-        pricing = entry.get("pricing")
+
+        pricing = data.get("pricing")
         if not isinstance(pricing, dict):
-            pricing = (self.model.pricing or {}).get(str(merged.get("name"))) or (self.model.pricing or {}).get(str(target)) or {}
+            price_table = self.model.pricing or {}
+            pricing = (
+                price_table.get(str(merged["name"]))
+                or price_table.get(str(target))
+                or {}
+            )
         merged["pricing"] = pricing
         return merged
+
+    def get_model_profile(self, name: Optional[str] = None) -> Dict[str, Any]:
+        """Resolve one model route.
+
+        Catalog lookup is exact and read-only. When the requested model is not
+        present, its name and flat/env route are preserved; the configured
+        default catalog entry is never substituted for an explicit selection.
+        """
+        requested = name or os.getenv("LLM_MODEL_NAME")
+        target = requested or self.model.name or ""
+        return self._build_model_profile(target, self._lookup_catalog_entry(target))
 
     @property
     def DEFAULT_MODEL(self):

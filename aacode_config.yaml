@@ -100,20 +100,328 @@ model:
       #   input: 2.0
       #   cache_read: 0.2
       #   output: 8.0
-    moonshot_kimi_k2.5:
-      name: kimi-k2.5
+    # Current public models (aligned with the OpenCode/models.dev catalog;
+    # keep provider keys stable and override context/output per route).
+    deepseek_v4_pro:
+      name: "deepseek-v4-pro"
+      gateway: openai
+      base_url: https://api.deepseek.com/v1
+      api_key: ""
+      context_window: 1048576
+      max_output_tokens: 128000
+      pricing:
+        input: 0.66
+        output: 1.98
+        cache_read: 0.022
+
+    deepseek_flash:
+      name: "deepseek-flash"
+      gateway: openai
+      base_url: https://api.deepseek.com/v1
+      api_key: ""
+      context_window: 1048576
+      max_output_tokens: 128000
+      pricing:
+        input: 0.15
+        output: 0.6
+        cache_read: 0.003
+
+    anthropic_claude_sonnet_5_5:
+      name: "claude-sonnet-5-5"
+      gateway: anthropic
+      base_url: https://api.anthropic.com
+      api_key: ""
+      context_window: 1000000
+      max_output_tokens: 128000
+      pricing:
+        input: 2
+        output: 10
+        cache_read: 0.1
+        cache_write: 2.5
+
+    anthropic_claude_opus_5_5:
+      name: "claude-opus-5-5"
+      gateway: anthropic
+      base_url: https://api.anthropic.com
+      api_key: ""
+      context_window: 1000000
+      max_output_tokens: 128000
+      pricing:
+        input: 4
+        output: 20
+        cache_read: 0.2
+        cache_write: 5
+
+    anthropic_claude_haiku_5_5:
+      name: "claude-haiku-5-5"
+      gateway: anthropic
+      base_url: https://api.anthropic.com
+      api_key: ""
+      context_window: 1000000
+      max_output_tokens: 128000
+      pricing:
+        input: 0.1
+        output: 0.5
+        cache_read: 0.01
+        cache_write: 0.125
+
+    openai_gpt_5_6_sol:
+      name: "gpt-5.6-sol"
+      gateway: openai
+      base_url: https://api.openai.com/v1
+      api_key: ""
+      context_window: 1050000
+      max_output_tokens: 128000
+      pricing:
+        input: 4
+        output: 20
+        cache_read: 0.4
+        cache_write: 5
+
+    openai_gpt_5_5:
+      name: "gpt-5.5"
+      gateway: openai
+      base_url: https://api.openai.com/v1
+      api_key: ""
+      context_window: 1050000
+      max_output_tokens: 128000
+      pricing:
+        input: 5
+        output: 30
+        cache_read: 0.5
+
+    openai_gpt_5_4:
+      name: "gpt-5.4"
+      gateway: openai
+      base_url: https://api.openai.com/v1
+      api_key: ""
+      context_window: 1050000
+      max_output_tokens: 128000
+      pricing:
+        input: 2.5
+        output: 15
+        cache_read: 0.25
+
+    moonshot_kimi_k3:
+      name: "kimi-k3"
       gateway: openai
       base_url: https://api.moonshot.cn/v1
       api_key: ""
-      context_window: 256000
-      max_output_tokens: 32000
-    minimax_m2.5:
-      name: MiniMax-M2.5
+      context_window: 1048576
+      max_output_tokens: 128000
+      pricing:
+        input: 2.9879
+        output: 14.9395
+        cache_read: 0.2988
+        cache_write: 2.9879
+
+    moonshot_kimi_k3_1_pro:
+      name: "kimi-k3.1-pro"
+      gateway: openai
+      base_url: https://api.moonshot.cn/v1
+      api_key: ""
+      context_window: 1048576
+      max_output_tokens: 128000
+      pricing:
+        input: 1.9437
+        output: 10.1671
+        cache_read: 0.1944
+        cache_write: 1.9437
+
+    moonshot_kimi_k2_7_code:
+      name: "kimi-k2.7-code"
+      gateway: openai
+      base_url: https://api.moonshot.cn/v1
+      api_key: ""
+      context_window: 262144
+      max_output_tokens: 128000
+      pricing:
+        input: 0.9711
+        output: 4.0337
+        cache_read: 0.1942
+
+    minimax_m3_1_flash:
+      name: "MiniMax-M3.1-Flash"
       gateway: anthropic
       base_url: https://api.minimax.chat/anthropic
       api_key: ""
-      context_window: 200000
-      max_output_tokens: 32000
+      context_window: 1000000
+      max_output_tokens: 128000
+      pricing:
+        input: 0.1494
+        output: 0.5976
+        cache_read: 0.0149
+
+    minimax_m3:
+      name: "MiniMax-M3"
+      gateway: anthropic
+      base_url: https://api.minimax.chat/anthropic
+      api_key: ""
+      context_window: 1000000
+      max_output_tokens: 128000
+      pricing:
+        input: 0.3137
+        output: 1.2549
+        cache_read: 0.0627
+
+    minimax_m2_7:
+      name: "MiniMax-M2.7"
+      gateway: anthropic
+      base_url: https://api.minimax.chat/anthropic
+      api_key: ""
+      context_window: 204800
+      max_output_tokens: 128000
+      pricing:
+        input: 0.3137
+        output: 1.2549
+        cache_read: 0.0627
+        cache_write: 0.3922
+
+    zhipu_glm_5_3:
+      name: "glm-5.3"
+      gateway: openai
+      base_url: https://open.bigmodel.cn/api/paas/v4
+      api_key: ""
+      context_window: 1000000
+      max_output_tokens: 128000
+      pricing:
+        input: 1.19516
+        output: 4.18306
+        cache_read: 0.29879
+
+    zhipu_glm_5_2:
+      name: "glm-5.2"
+      gateway: openai
+      base_url: https://open.bigmodel.cn/api/paas/v4
+      api_key: ""
+      context_window: 1000000
+      max_output_tokens: 128000
+      pricing:
+        input: 1.19516
+        output: 4.18306
+        cache_read: 0.29879
+
+    alibaba_qwen3_8_max:
+      name: "qwen3.8-max"
+      gateway: openai
+      base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
+      api_key: ""
+      context_window: 1000000
+      max_output_tokens: 128000
+      pricing:
+        input: 1.77744
+        output: 5.33231
+        cache_read: 0.22218
+        cache_write: 2.22179
+
+    alibaba_qwen3_7_plus:
+      name: "qwen3.7-plus"
+      gateway: openai
+      base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
+      api_key: ""
+      context_window: 1000000
+      max_output_tokens: 128000
+      pricing:
+        input: 0.276
+        output: 1.101
+        cache_read: 0.0552
+        cache_write: 0.345
+
+    alibaba_qwen3_coder_flash:
+      name: "qwen3-coder-flash"
+      gateway: openai
+      base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
+      api_key: ""
+      context_window: 1000000
+      max_output_tokens: 65536
+      pricing:
+        input: 0.144
+        output: 0.574
+        cache_read: 0.0288
+        cache_write: 0.18
+
+    xai_grok_4_7:
+      name: "grok-4.7"
+      gateway: openai
+      base_url: https://api.x.ai/v1
+      api_key: ""
+      context_window: 500000
+      max_output_tokens: 128000
+      pricing:
+        input: 2
+        output: 6
+        cache_read: 0.5
+
+    xai_grok_4_6:
+      name: "grok-4.6"
+      gateway: openai
+      base_url: https://api.x.ai/v1
+      api_key: ""
+      context_window: 500000
+      max_output_tokens: 128000
+      pricing:
+        input: 2
+        output: 6
+        cache_read: 0.5
+
+    mistral_large_latest:
+      name: "mistral-large-2512"
+      gateway: openai
+      base_url: https://api.mistral.ai/v1
+      api_key: ""
+      context_window: 262144
+      max_output_tokens: 128000
+      pricing:
+        input: 0.5
+        output: 1.5
+        cache_read: 0.05
+
+    mistral_codestral_latest:
+      name: "codestral-latest"
+      gateway: openai
+      base_url: https://api.mistral.ai/v1
+      api_key: ""
+      context_window: 256000
+      max_output_tokens: 4096
+      pricing:
+        input: 0.3
+        output: 0.9
+        cache_read: 0.03
+
+    groq_qwen3_8_27b:
+      name: "qwen/qwen3.8-27b"
+      gateway: openai
+      base_url: https://api.groq.com/openai/v1
+      api_key: ""
+      context_window: 131072
+      max_output_tokens: 16384
+      pricing:
+        input: 0.8
+        output: 4
+
+    stepfun_step_5_preview:
+      name: "step-5-preview"
+      gateway: openai
+      base_url: https://api.stepfun.com/v1
+      api_key: ""
+      context_window: 1000000
+      max_output_tokens: 65536
+      pricing:
+        input: 1.04613
+        output: 2.98895
+        cache_read: 0.10461
+
+    stepfun_step_3_7_flash:
+      name: "step-3.7-flash"
+      gateway: openai
+      base_url: https://api.stepfun.com/v1
+      api_key: ""
+      context_window: 256000
+      max_output_tokens: 128000
+      pricing:
+        input: 0.20175
+        output: 1.21052
+        cache_read: 0.04035
 
 # 多模态模型配置（支持扩展多个多模态模型）
 multimodal:
