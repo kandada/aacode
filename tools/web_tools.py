@@ -37,6 +37,8 @@ def _detect_engine_type(url: str) -> str:
         return "bing"
     if "serpapi.com" in url_lower:
         return "serpapi"
+    if "keenable.ai" in url_lower:
+        return "keenable"
     return "searxng"
 
 
@@ -134,6 +136,12 @@ class WebTools:
                 "enabled": enabled and engine_type == "serpapi",
                 "api_key": _api_key("SERPAPI_API_KEY"),
                 "description": "SerpAPI search aggregator (supports Google, Bing, etc.)",
+            },
+            "keenable": {
+                "url": base_url,
+                "enabled": enabled and engine_type == "keenable",
+                "api_key": _api_key("KEENABLE_API_KEY"),
+                "description": "Keenable Web Search API (https://docs.keenable.ai/api-reference/search)",
             },
             "_engine_type": engine_type,
             "_enable_fallback": enable_fallback,
@@ -490,6 +498,7 @@ class WebTools:
                 "google_cse": self._search_google_cse,
                 "bing": self._search_bing,
                 "serpapi": self._search_serpapi,
+                "keenable": self._search_keenable,
             }
             method = search_methods.get(engine)
             if method:
@@ -747,6 +756,61 @@ class WebTools:
                                 "content": r.get("snippet", ""), "engine": "google_cse", "score": 0})
             return {"success": True, "engine": "google_cse", "query": query,
                     "results": results, "total_results": len(results)}
+
+    async def _search_keenable(
+        self, query: str, max_results: int, safe_search: bool, timeout: int = 8
+    ) -> Dict[str, Any]:
+        """Keenable Web Search API"""
+        cfg = self.search_engines.get("keenable", {})
+        api_key = cfg.get("api_key", "")
+        if not api_key:
+            return {"success": False, "error": "Keenable API key not set (env: KEENABLE_API_KEY)", "query": query}
+        try:
+            return await asyncio.wait_for(
+                self._search_keenable_inner(query, max_results, timeout, api_key),
+                timeout=timeout,
+            )
+        except asyncio.TimeoutError:
+            return {"success": False, "error": f"Keenable search timed out after {timeout}s", "query": query}
+        except Exception as e:
+            return {"success": False, "error": f"Keenable search failed: {str(e)}", "query": query}
+
+    async def _search_keenable_inner(self, query, max_results, timeout, api_key):
+        search_url = "https://api.keenable.ai/v1/search"
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        }
+        payload = {"query": query, "max_results": min(max(int(max_results), 1), 50)}
+        await self._ensure_session()
+        session = self.session
+        assert session is not None
+        async with session.post(
+            search_url,
+            json=payload,
+            headers=headers,
+            timeout=aiohttp.ClientTimeout(total=timeout),
+        ) as resp:
+            if resp.status != 200:
+                return {"success": False, "error": f"Keenable HTTP {resp.status}", "query": query}
+            data = await resp.json()
+            results = []
+            for r in data.get("results", [])[:max_results]:
+                results.append({
+                    "title": r.get("title", ""),
+                    "url": r.get("url", ""),
+                    "content": r.get("snippet", ""),
+                    "engine": "keenable",
+                    "score": 0,
+                })
+            return {
+                "success": True,
+                "engine": "keenable",
+                "query": query,
+                "results": results,
+                "total_results": len(results),
+            }
 
     async def _search_bing(
         self, query: str, max_results: int, safe_search: bool, timeout: int = 8
