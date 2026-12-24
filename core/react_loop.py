@@ -24,11 +24,11 @@ from datetime import datetime
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).parent.parent.parent))
-    from ..utils.agent_logger import get_logger
+    from ..utils.agent_logger import AgentLogger
     from ..utils.tool_registry import get_global_registry
     from ..config import settings
 else:
-    from ..utils.agent_logger import get_logger
+    from ..utils.agent_logger import AgentLogger
     from ..utils.tool_registry import get_global_registry
     from ..config import settings
 from aacode.i18n import t
@@ -204,13 +204,18 @@ class AsyncReActLoop:
 
         self.steps: List[ReActStep] = []
         self.current_context: str = ""
-        self.logger = get_logger(project_path) if project_path else None
+        # Each ReActLoop (including every parallel sub-agent) owns its logger.
+        # Sharing a project-level singleton caused concurrent finish_task calls
+        # to close each other's file handle and overwrite the same log file.
+        self.logger = AgentLogger(project_path) if project_path else None
 
         # 上下文配置
         self.context_config = context_config
         self.route_context = route_context or {}
         self.event_callback = event_callback
         self.summary_caller = summary_caller
+        self.subagent_report_provider: Optional[Callable[[], List[Dict[str, Any]]]] = None
+        self.subagent_wait_provider: Optional[Callable[[], Awaitable[List[Dict[str, Any]]]]] = None
 
         # Token计数器（  for智能缩减）
         from ..utils.session_manager import _load_tiktoken_encoding
@@ -221,7 +226,7 @@ class AsyncReActLoop:
         self._usage_tracker = UsageTracker(project_path) if project_path else None
         self.usage_meta: Optional[Dict[str, Any]] = None
 
-        # Retrieval-style context checkpoint (no summary, no message deletion)
+        # Retrieval-style context checkpoint (optional summary; no message deletion)
         self.context_checkpoint: Optional[Dict[str, Any]] = None
         self.on_checkpoint: Optional[Callable[[Dict[str, Any]], Awaitable[None]]] = None
 
@@ -288,6 +293,14 @@ class AsyncReActLoop:
             max_output_tokens=int(route.get("max_output_tokens") or route.get("max_tokens") or 0),
             pricing=route.get("pricing") if isinstance(route.get("pricing"), dict) else None,
         )
+
+    @staticmethod
+    def _format_subagent_report(report: Dict[str, Any]) -> str:
+        try:
+            payload = json.dumps(report, ensure_ascii=False, default=str)
+        except Exception:
+            payload = str(report)
+        return "[Subagent report]\n" + payload[:16000]
 
     def _emit_event(self, event: Dict[str, Any]) -> None:
         """Publish a structured event to the host (TUI/desktop) and JSON stdout."""
@@ -455,6 +468,16 @@ During each thought, naturally plan:
 
             # 记录本轮开始前的消息总数，用于增量持久化
             msg_count_before = len(messages)
+            if callable(getattr(self, "subagent_report_provider", None)):
+                try:
+                    reports = self.subagent_report_provider() or []
+                except Exception:
+                    reports = []
+                for report in reports:
+                    messages.append({
+                        "role": "system",
+                        "content": self._format_subagent_report(report),
+                    })
 
             # 调 with 模型Get 思考（使用 round-aware 压缩视图）
             # 同时缓存 compact view 和 token 数，供后续自适应截断复用，避免重复 split_into_rounds
@@ -584,6 +607,24 @@ During each thought, naturally plan:
                     raise EmptyModelResponseError(
                         "provider returned an empty final response (no text, no tool calls)"
                     )
+                # If background subagents are still running, wait for them and
+                # inject their reports so the parent can close the loop instead
+                # of returning early and leaving orphan tasks.
+                if callable(getattr(self, "subagent_wait_provider", None)):
+                    try:
+                        waited = await self.subagent_wait_provider() or []
+                    except Exception:
+                        waited = []
+                    if waited:
+                        for report in waited:
+                            messages.append({
+                                "role": "system",
+                                "content": self._format_subagent_report(report),
+                            })
+                        if on_new_messages:
+                            await on_new_messages(messages[msg_count_before:])
+                        continue
+
                 # 无 tool_calls 且无文本 actions → 任务完成
                 # 先追加 assistant 回复到 messages，确保 last_messages 包含模型输出内容
                 response_entry = {"role": "assistant", "content": response_text}
@@ -1353,13 +1394,18 @@ During each thought, naturally plan:
         shadow_tokens = self._estimate_input_tokens(shadowed)
 
         summary_text = self._last_summary
-        summary_usage = None
+        summary_usage = checkpoint.get("summary_usage") if isinstance(checkpoint, dict) else None
         should_summarize = (
             policy.summary_mode == SUMMARY_MODE_ALWAYS
             or (policy.summary_mode == SUMMARY_MODE_ADAPTIVE and shadow_tokens >= policy.summary_min_shadow_tokens)
         )
         if should_summarize and len(prefix) > 1:
-            summary_text, summary_usage = await self._summarize(prefix, policy, session_id)
+            new_summary, new_usage = await self._summarize(prefix, policy, session_id)
+            if new_summary:
+                summary_text = new_summary
+                summary_usage = new_usage
+            # If the new summary call failed, keep the prior checkpoint summary
+            # instead of dropping it from the model view.
 
         continue_base = await self._build_checkpoint_stub(
             messages, new_cutoff, new_latest_user, session_id
@@ -2262,7 +2308,13 @@ During each thought, naturally plan:
             action_start = time.time()
             # run_shell / run_skills 自己管超时，框架不做二次兜底
             timeout_cfg = getattr(settings, "timeout", None)
-            tool_timeout = timeout_cfg.tool_default if timeout_cfg and action not in ("run_shell", "run_skills") else None
+            tool_timeout = (
+                timeout_cfg.tool_default
+                if timeout_cfg and action not in (
+                    "run_shell", "run_skills", "delegate_task", "collect_tasks", "get_task_status", "cancel_task"
+                )
+                else None
+            )
             hb_task = asyncio.create_task(_heartbeat(action, action_start, tool_timeout or 600))
             try:
                 coro = (

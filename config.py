@@ -26,6 +26,232 @@ DEFAULT_CONTEXT_WINDOW = 1_000_000
 DEFAULT_MAX_OUTPUT_TOKENS = 32_000
 
 
+def load_provider_catalog() -> Dict[str, Any]:
+    """Read the packaged provider catalog (never the user config)."""
+    path = Path(__file__).parent / "provider_catalog.yaml"
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        return data.get("providers") or {}
+    except Exception:
+        return {}
+
+
+def load_model_catalog() -> Dict[str, Any]:
+    """Read the packaged model catalog (never the user config)."""
+    path = Path(__file__).parent / "model_catalog.yaml"
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        return data.get("models") or {}
+    except Exception:
+        return {}
+
+
+POPULAR_PROVIDER_IDS = [
+    "deepseek", "openai-compatible", "anthropic-compatible", "anthropic", "openai",
+    "google", "openrouter", "moonshot", "minimax", "zhipu",
+    "alibaba", "xai", "groq", "mistral", "siliconflow",
+    "togetherai", "fireworks-ai", "deepinfra", "novita-ai", "cohere",
+]
+
+
+def popular_provider_entries(limit: int = 20) -> list[tuple[str, str]]:
+    """Return common provider ids/display names that exist in the catalog."""
+    catalog = load_provider_catalog()
+    rows: list[tuple[str, str]] = []
+    for pid in POPULAR_PROVIDER_IDS:
+        cfg = catalog.get(pid)
+        if isinstance(cfg, dict):
+            rows.append((pid, str(cfg.get("name") or pid)))
+        if len(rows) >= limit:
+            break
+    return rows
+
+
+def provider_default_model(provider_id: str) -> tuple[str, Dict[str, Any]]:
+    """Return the catalog default model key/entry for a provider."""
+    provider_id = str(provider_id or "").strip()
+    models = load_model_catalog()
+    preferred: list[str] = []
+    for key, entry in models.items():
+        if not isinstance(entry, dict) or str(entry.get("provider") or "") != provider_id:
+            continue
+        if entry.get("enabled") is False:
+            continue
+        if str(key) == provider_id:
+            return key, dict(entry)
+        preferred.append(key)
+    if preferred:
+        key = preferred[0]
+        return key, dict(models.get(key) or {})
+    return "", {}
+
+
+def set_model_capabilities(
+    config_path: str | Path,
+    model_key: str,
+    *,
+    image: Optional[bool] = None,
+    video: Optional[bool] = None,
+    audio: Optional[bool] = None,
+    pdf: Optional[bool] = None,
+) -> Dict[str, Any]:
+    """Persist user capability overrides for a model without touching catalog."""
+    key = str(model_key or "").strip()
+    if not key:
+        raise ValueError("Model key is required")
+    if image is None and video is None and audio is None and pdf is None:
+        raise ValueError("At least one capability must be provided")
+    path = Path(config_path).expanduser()
+    data: Dict[str, Any] = {}
+    if path.exists():
+        try:
+            loaded = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+            if isinstance(loaded, dict):
+                data = loaded
+        except Exception:
+            data = {}
+    data["config_version"] = 3
+    model_section = data.get("model") if isinstance(data.get("model"), dict) else {}
+    models = model_section.get("models") if isinstance(model_section.get("models"), dict) else {}
+    entry = dict(models.get(key) or {})
+    if image is not None:
+        entry["multimodal"] = bool(image)
+    if video is not None:
+        entry["video"] = bool(video)
+    if audio is not None:
+        entry["audio"] = bool(audio)
+    if pdf is not None:
+        entry["pdf"] = bool(pdf)
+    entry["multimodal_source"] = "user"
+    models[key] = entry
+    model_section["models"] = models
+    data["model"] = model_section
+    _write_user_yaml(path, data)
+    return {"model_key": key, "capabilities": entry}
+
+
+def _write_user_yaml(path: Path, data: Dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True), encoding="utf-8")
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
+
+
+def save_provider_connection(
+    config_path: str | Path,
+    provider_id: str,
+    api_key: str = "",
+    base_url: str = "",
+    env_key: str = "",
+    model_id: str = "",
+) -> Dict[str, Any]:
+    """Persist a provider connection in compact user YAML.
+
+    Built-in providers need only an API key (or an existing env key). The
+    compatible providers may also set a base URL and a user model id. No .env
+    file is written; legacy flat model fields are removed on reconfigure so the
+    provider default takes effect.
+    """
+    catalog = load_provider_catalog()
+    pid = str(provider_id or "").strip()
+    if not pid or pid not in catalog:
+        raise ValueError(f"Unknown provider: {provider_id}")
+    base_provider = catalog.get(pid) or {}
+    ptype = str(base_provider.get("type") or "openai_compatible").lower()
+    special = pid in ("openai-compatible", "anthropic-compatible")
+    api_key = str(api_key or "").strip()
+    base_url = str(base_url or "").strip()
+    env_key = str(env_key or "").strip()
+    catalog_env = str(base_provider.get("env_key") or "").strip()
+    effective_env = env_key or catalog_env
+    if special and not base_url:
+        raise ValueError(f"{pid} requires a Base URL")
+    if not api_key and not (effective_env and os.getenv(effective_env)):
+        raise ValueError("API Key is required (or set the provider environment variable)")
+
+    path = Path(config_path).expanduser()
+    data: Dict[str, Any] = {}
+    if path.exists():
+        try:
+            loaded = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+            if isinstance(loaded, dict):
+                data = loaded
+        except Exception:
+            data = {}
+    data["config_version"] = 3
+    model_section = data.get("model") if isinstance(data.get("model"), dict) else {}
+    # Drop legacy flat route fields so the new provider/model selection is used.
+    for key in ("name", "api_key", "base_url", "gateway", "provider", "multimodal"):
+        model_section.pop(key, None)
+    providers = model_section.get("providers") if isinstance(model_section.get("providers"), dict) else {}
+    override: Dict[str, Any] = {}
+    if api_key:
+        override["api_key"] = api_key
+    if env_key and env_key != catalog_env:
+        override["env_key"] = env_key
+    if special:
+        override["base_url"] = base_url
+    elif base_url and base_url.rstrip("/") != str(base_provider.get("base_url") or "").rstrip("/"):
+        override["base_url"] = base_url
+    if override:
+        providers[pid] = {**(providers.get(pid) if isinstance(providers.get(pid), dict) else {}), **override}
+        if not api_key:
+            providers[pid].pop("api_key", None)
+        model_section["providers"] = providers
+    elif not env_key:
+        # Built-in env-only connection: catalog already carries env_key.
+        pass
+
+    models = model_section.get("models") if isinstance(model_section.get("models"), dict) else {}
+    default_key = ""
+    if model_id:
+        model_id = str(model_id).strip()
+        catalog_key = _catalog_model_key(pid, model_id)
+        key = catalog_key or f"{pid}/{model_id}"
+        if catalog_key:
+            # Built-in catalog model: keep the canonical catalog key so the
+            # same model is not stored twice (``deepseek`` + ``deepseek/...``).
+            default_key = catalog_key
+        else:
+            existing = models.get(key) if isinstance(models.get(key), dict) else {}
+            gateway = "anthropic" if "anthropic" in ptype else "openai"
+            models[key] = {
+                **existing,
+                "name": model_id,
+                "provider": pid,
+                "gateway": gateway,
+                "enabled": existing.get("enabled", True),
+                "source": "user",
+                "multimodal": existing.get("multimodal", False),
+                "video": existing.get("video", False),
+                "audio": existing.get("audio", False),
+                "pdf": existing.get("pdf", False),
+                "multimodal_source": existing.get("multimodal_source", "user"),
+            }
+            model_section["models"] = models
+            default_key = key
+    else:
+        default_key, entry = provider_default_model(pid)
+    if not default_key:
+        existing = str(model_section.get("default_model") or "")
+        if existing:
+            default_key = existing
+    if default_key:
+        model_section["default_model"] = default_key
+    data["model"] = model_section
+    _write_user_yaml(path, data)
+    entry = (models.get(default_key) if isinstance(models.get(default_key), dict) else {}) or provider_default_model(pid)[1]
+    return {
+        "provider_id": pid,
+        "connected": True,
+        "default_model": default_key,
+        "model_name": str(entry.get("name") or default_key) if entry else default_key,
+        "used_env_key": bool(not api_key and effective_env),
+    }
+
+
 @dataclass
 class ModelConfig:
     """模型配置"""
@@ -42,6 +268,7 @@ class ModelConfig:
     context_window: Optional[int] = None
     max_output_tokens: Optional[int] = None
     default_model: str = ""
+    providers: Dict[str, Any] = field(default_factory=dict)
     models: Dict[str, Any] = field(default_factory=dict)
     pricing: Dict[str, Any] = field(default_factory=dict)
 
@@ -427,7 +654,9 @@ class MultimodalModelConfig:
 class MultimodalConfig:
     """Multimodal model配置"""
 
-    enabled: bool = True  # 是否启 with 多模态功能
+    request_timeout: int = 120
+    max_retries: int = 1
+    max_concurrency: int = 2
     default_model: str = "moonshot_kimi_k2.5"  # 默认使 with 的Multimodal model
     models: Dict[str, Any] = field(
         default_factory=lambda: {
@@ -463,6 +692,94 @@ class MultimodalConfig:
             },
         }
     )
+
+
+def _catalog_model_key(provider_id: str, model_id: str) -> str:
+    """Find the packaged catalog key for a provider/model id pair."""
+    target = str(model_id or "").strip().lower()
+    if not target:
+        return ""
+    pid = str(provider_id or "").strip().lower()
+    for key, entry in load_model_catalog().items():
+        if not isinstance(entry, dict):
+            continue
+        if pid and str(entry.get("provider") or "").strip().lower() != pid:
+            continue
+        names = {
+            str(entry.get("name") or "").strip().lower(),
+            str(entry.get("display_name") or "").strip().lower(),
+            str(key).strip().lower(),
+            str(key).strip().lower().split("/")[-1],
+        }
+        if target in names:
+            return str(key)
+    return ""
+
+
+def _available_model_identity(provider_id: str, entry: Dict[str, Any], key: str):
+    """Stable display/model identity: provider + model id/name; key fallback."""
+    pid = str(provider_id or entry.get("provider") or "").strip().lower()
+    if not pid:
+        return ("key", str(key))
+    name = str(entry.get("model_id") or entry.get("name") or key or "").strip().lower()
+    if not name:
+        return ("key", str(key))
+    return ("provider", pid, name)
+
+
+def iter_available_models(settings_obj):
+    """Yield (key, entry, provider) for enabled models on connected providers.
+
+    Catalog entries and provider-discovered/user entries can use different
+    storage keys for the same model (e.g. ``deepseek`` vs
+    ``deepseek/deepseek-flash``). Dedupe by provider + model identity so every
+    CLI/TUI/API surface sees one logical row, preferring the selected key.
+    """
+    model = getattr(settings_obj, "model", None)
+    models = getattr(model, "models", None) or {}
+    providers = getattr(model, "providers", None) or {}
+    preferred_key = str(getattr(model, "default_model", "") or "")
+    rows = []
+    index_by_identity = {}
+    for key, entry in models.items():
+        if not isinstance(entry, dict):
+            continue
+        if entry.get("enabled") is False:
+            continue
+        provider = None
+        pid = entry.get("provider")
+        if pid and isinstance(providers.get(pid), dict):
+            provider = providers[pid]
+        elif providers:
+            base = str(entry.get("base_url") or "").rstrip("/")
+            matches = [
+                p for p in providers.values()
+                if isinstance(p, dict)
+                and base
+                and str(p.get("base_url") or "").rstrip("/") == base
+            ]
+            if len(matches) == 1:
+                provider = matches[0]
+        if providers:
+            if provider is None:
+                continue
+            env_key = str(provider.get("env_key") or "")
+            if not (
+                entry.get("api_key")
+                or provider.get("api_key")
+                or (env_key and os.getenv(env_key))
+            ):
+                continue
+        identity = _available_model_identity(str(pid or ""), entry, key)
+        if identity in index_by_identity:
+            idx = index_by_identity[identity]
+            if key == preferred_key and rows[idx][0] != preferred_key:
+                rows[idx] = (key, entry, provider)
+            continue
+        index_by_identity[identity] = len(rows)
+        rows.append((key, entry, provider))
+    for row in rows:
+        yield row
 
 
 class Settings:
@@ -523,9 +840,13 @@ class Settings:
         self.diff_hook = DiffHookConfig()  # diff 钩子配置
         self.pricing: Dict[str, Any] = {}  # 模型价格表（按模型名/键）
         self.language: str = "en"    # 语言 en / zh
+        self._user_flat_model_fields: Dict[str, Any] = {}
+        self._user_model_section_keys: set = set()
 
         # 从文件加载配置
         self.load_config()
+        # 包内 Provider/Model catalog 只读合并，不写回用户配置。
+        self._load_packaged_catalogs()
 
         # 从环境变量更新配置（环境变量优先）
         self._load_from_env()
@@ -585,6 +906,13 @@ class Settings:
                     if isinstance(config_data, dict) and isinstance(config_data.get("model"), dict)
                     else None
                 )
+                if isinstance(raw_model_config, dict):
+                    self._user_model_section_keys = set(raw_model_config.keys())
+                    self._user_flat_model_fields = {
+                        key: raw_model_config[key]
+                        for key in ("name", "base_url", "api_key", "gateway", "provider", "multimodal")
+                        if key in raw_model_config
+                    }
 
                 # 对非 package 来源的配置做缺失字段合并（老用户升级兼容）
                 if self.config_source not in ("package", "none"):
@@ -640,11 +968,96 @@ class Settings:
             except Exception as e:
                 print(t("config.load_error", e=str(e)))
 
+    def _load_packaged_catalogs(self):
+        """Merge read-only provider/model catalogs into the effective model config.
+
+        User overrides win; catalog values are never written back to the user
+        YAML during load.
+        """
+        base = Path(__file__).parent
+        for filename, attr in (("provider_catalog.yaml", "providers"), ("model_catalog.yaml", "models")):
+            path = base / filename
+            if not path.exists():
+                continue
+            try:
+                data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+            except Exception:
+                continue
+            if filename == "provider_catalog.yaml":
+                incoming = data.get("providers") or {}
+                current = self.model.providers if isinstance(self.model.providers, dict) else {}
+                for key, value in incoming.items():
+                    if key not in current:
+                        current[key] = value
+                    elif isinstance(current[key], dict) and isinstance(value, dict):
+                        current[key] = {**value, **current[key]}
+                self.model.providers = current
+            else:
+                incoming = data.get("models") or {}
+                current = self.model.models if isinstance(self.model.models, dict) else {}
+                for key, value in incoming.items():
+                    if key not in current:
+                        current[key] = value
+                    elif isinstance(current[key], dict) and isinstance(value, dict):
+                        current[key] = {**value, **current[key]}
+                self.model.models = current
+                if not self.model.default_model and data.get("default_model"):
+                    self.model.default_model = str(data["default_model"])
+        # Resolve the default model entry into flat fields for legacy callers
+        # unless the user explicitly supplied a flat model route.
+        if not self._user_flat_model_fields and not os.getenv("LLM_MODEL_NAME"):
+            entry = self._lookup_catalog_entry(str(self.model.default_model or ""))
+            if isinstance(entry, dict):
+                for key, value in entry.items():
+                    if hasattr(self.model, key):
+                        setattr(self.model, key, value)
+
+    def _compact_model_section(self) -> Dict[str, Any]:
+        """Return only user-owned provider/model data (catalog is read-only)."""
+        base = Path(__file__).parent
+        provider_defaults: Dict[str, Any] = {}
+        model_defaults: Dict[str, Any] = {}
+        try:
+            provider_defaults = (yaml.safe_load((base / "provider_catalog.yaml").read_text(encoding="utf-8")) or {}).get("providers", {}) or {}
+        except Exception:
+            pass
+        try:
+            model_defaults = (yaml.safe_load((base / "model_catalog.yaml").read_text(encoding="utf-8")) or {}).get("models", {}) or {}
+        except Exception:
+            pass
+
+        def changed(base_map: Dict[str, Any], current: Any) -> Dict[str, Any]:
+            out: Dict[str, Any] = {}
+            if not isinstance(current, dict):
+                return out
+            for key, value in current.items():
+                if key not in base_map:
+                    out[key] = value
+                elif isinstance(value, dict) and isinstance(base_map.get(key), dict):
+                    diff = {
+                        field: field_value
+                        for field, field_value in value.items()
+                        if field not in base_map[key] or base_map[key][field] != field_value
+                    }
+                    if diff:
+                        out[key] = diff
+                elif value != base_map[key]:
+                    out[key] = value
+            return out
+
+        all_fields = asdict(self.model)
+        keep_keys = set(self._user_model_section_keys) | {"temperature", "max_tokens", "default_model", "providers", "models"}
+        result = {key: value for key, value in all_fields.items() if key in keep_keys}
+        result["providers"] = changed(provider_defaults, self.model.providers)
+        result["models"] = changed(model_defaults, self.model.models)
+        return result
+
     def save_config(self):
         """保存配置到文件"""
         config_data = {
+            "config_version": 3,
             "language": self.language,
-            "model": asdict(self.model),
+            "model": self._compact_model_section(),
             "tools": asdict(self.tools),
             "safety": asdict(self.safety),
             "context": asdict(self.context),
@@ -659,8 +1072,14 @@ class Settings:
         }
 
         try:
+            def plain(value):
+                if isinstance(value, dict):
+                    return {k: plain(v) for k, v in value.items()}
+                if isinstance(value, (list, tuple, set)):
+                    return [plain(v) for v in value]
+                return value
             with open(self.config_path, "w", encoding="utf-8") as f:
-                yaml.dump(config_data, f, default_flow_style=False, allow_unicode=True)
+                yaml.dump(plain(config_data), f, default_flow_style=False, allow_unicode=True, sort_keys=False)
         except Exception as e:
             print(t("config.save_error", e=str(e)))
 
@@ -766,6 +1185,8 @@ class Settings:
                 # 处理model配置（支持列表+扁平两种结构）
                 if isinstance(values, dict):
                     # 保留完整模型目录，供路由解析和价格表使用。
+                    if isinstance(values.get("providers"), dict):
+                        self.model.providers = values["providers"]
                     if isinstance(values.get("models"), dict):
                         self.model.models = values["models"]
                     if values.get("default_model"):
@@ -885,6 +1306,34 @@ class Settings:
                 return dict(candidate)
         return None
 
+    def _provider_config_for(self, data: Dict[str, Any]) -> Dict[str, Any]:
+        providers = self.model.providers if isinstance(self.model.providers, dict) else {}
+        if not providers:
+            return {}
+        pid = data.get("provider")
+        if pid and isinstance(providers.get(pid), dict):
+            return providers[pid]
+        # Legacy model entries may omit provider id: match a unique base_url.
+        base = str(data.get("base_url") or "").rstrip("/")
+        if base:
+            matches = [
+                p for p in providers.values()
+                if isinstance(p, dict) and str(p.get("base_url") or "").rstrip("/") == base
+            ]
+            if len(matches) == 1:
+                return matches[0]
+        return {}
+
+    @staticmethod
+    def _provider_gateway(provider: Dict[str, Any]) -> str:
+        explicit = str(provider.get("gateway") or "").strip().lower()
+        if explicit in ("openai", "anthropic"):
+            return explicit
+        ptype = str(provider.get("type") or "").strip().lower()
+        if "anthropic" in ptype:
+            return "anthropic"
+        return "openai"
+
     @staticmethod
     def _positive_model_int(value: Any) -> Optional[int]:
         """Treat 0/negative/empty legacy values as unset."""
@@ -893,6 +1342,42 @@ class Settings:
         except (TypeError, ValueError):
             return None
         return number if number > 0 else None
+
+    def _catalog_multimodal_fallback(self, name: str, provider_id: str = "") -> Optional[Dict[str, Any]]:
+        """Find catalog capabilities for a custom model by name.
+
+        A custom profile that merely didn't mark multimodal should not be
+        treated as definitively text-only when its model name matches a unique
+        catalog model. Provider/source overrides still win at call sites.
+        """
+        target = str(name or "").strip().lower()
+        if not target:
+            return None
+        matches = []
+        for entry in (self.model.models or {}).values():
+            if not isinstance(entry, dict):
+                continue
+            if not entry.get("multimodal"):
+                continue
+            if str(entry.get("name") or "").strip().lower() != target:
+                continue
+            provider = str(entry.get("provider") or "").strip().lower()
+            if provider_id and provider and provider != str(provider_id).strip().lower():
+                continue
+            matches.append(entry)
+        if not matches:
+            return None
+        # Prefer a provider-matching entry; otherwise accept only a unique name.
+        if provider_id:
+            exact = [
+                e for e in matches
+                if str(e.get("provider") or "").strip().lower() == str(provider_id).strip().lower()
+            ]
+            if exact:
+                matches = exact
+        if len(matches) != 1 and not provider_id:
+            return None
+        return matches[0]
 
     def _build_model_profile(
         self, target: str, entry: Optional[Dict[str, Any]]
@@ -933,17 +1418,26 @@ class Settings:
         )
 
         name = data.get("name") or target or "deepseek-chat"
+        provider = self._provider_config_for(data)
+        provider_env_key = (
+            os.getenv(str(provider.get("env_key"))) if provider.get("env_key") else None
+        )
+        provider_api_key = provider.get("api_key") or provider_env_key
+        provider_base_url = provider.get("base_url")
+        provider_gateway = self._provider_gateway(provider) if provider else ""
         merged = {
             "name": str(name),
             "api_key": (
                 os.getenv("LLM_API_KEY")
                 or data.get("api_key")
+                or provider_api_key
                 or self.model.api_key
                 or os.getenv("OPENAI_API_KEY")
             ),
             "base_url": (
                 os.getenv("LLM_API_URL")
                 or data.get("base_url")
+                or provider_base_url
                 or self.model.base_url
                 or os.getenv("OPENAI_BASE_URL")
             ),
@@ -954,11 +1448,30 @@ class Settings:
             "gateway": (
                 os.getenv("LLM_GATEWAY")
                 or data.get("gateway")
+                or provider_gateway
                 or self.model.gateway
                 or "openai"
             ),
             "multimodal": bool(data.get("multimodal", self.model.multimodal)),
+            "video": bool(data.get("video", False)),
+            "audio": bool(data.get("audio", False)),
+            "pdf": bool(data.get("pdf", False)),
+            "multimodal_source": str(data.get("multimodal_source") or data.get("multimodalSource") or ""),
         }
+        # Custom profiles often omit capability metadata even when the model
+        # is known to the packaged catalog (e.g. deepseek-flash). Fill it by
+        # unique model-name match unless the route came from a catalog key with
+        # an explicit false override.
+        if not merged["multimodal"]:
+            provider_id = str(data.get("provider") or "")
+            fallback = self._catalog_multimodal_fallback(str(merged["name"]), provider_id)
+            if fallback and bool(fallback.get("multimodal")):
+                merged["multimodal"] = True
+                merged["video"] = bool(fallback.get("video", merged["video"]))
+                merged["audio"] = bool(fallback.get("audio", merged["audio"]))
+                merged["pdf"] = bool(fallback.get("pdf", merged["pdf"]))
+                if not merged["multimodal_source"] or merged["multimodal_source"] == "user":
+                    merged["multimodal_source"] = "catalog-name"
 
         pricing = data.get("pricing")
         if not isinstance(pricing, dict):
@@ -1002,31 +1515,14 @@ class Settings:
         errors = []
 
         # 检查必需的API密钥
-        if (
-            not self.model.api_key
-            and not os.getenv("LLM_API_KEY")
-            and not os.getenv("OPENAI_API_KEY")
-        ):
+        profile_key = self.get_model_profile().get("api_key")
+        if not profile_key and not os.getenv("LLM_API_KEY") and not os.getenv("OPENAI_API_KEY"):
             errors.append(
                 "LLM API key not configured. Please set the environment variable LLM_API_KEY or OPENAI_API_KEY, or set model.api_key in the config file"
             )
 
-        # 检查多模态配置（如果启 with 且当前模型是多模态的）
-        # 只有当多模态功能启 with 且当前模型是Multimodal model时才检查多模态API密钥
-        if self.multimodal.enabled and self.model.multimodal:
-            for model_name, model_config in self.multimodal.models.items():
-                # 只检查与当前模型相关的多模态配置
-                model_lower = self.model.name.lower()
-                config_name = model_config.get("name", "").lower()
-
-                # 如果当前模型名称包含多模态配置的名称，则检查该配置
-                if config_name in model_lower or model_lower in config_name:
-                    if model_config.get("api_key") == "" and not os.getenv(
-                        f"{model_config.get('provider', '').upper()}_API_KEY"
-                    ):
-                        errors.append(
-                            f"Multimodal model {model_name} is missing an API key. Please set the environment variable {model_config.get('provider', '').upper()}_API_KEY or set it in the config file"
-                        )
+        # The legacy multimodal.enabled switch is ignored: availability is
+        # derived from the resolved vision route and model credentials.
 
         # 检查搜索配置（如果启 with ）
         if (

@@ -137,6 +137,7 @@ else:
 CORE_TOOL_NAMES = {
     "list_tool_schemas", "get_tool_schema", "call_tool",
     "run_shell", "run_skills", "delegate_task",
+    "collect_tasks", "get_task_status", "cancel_task",
     "add_todo_item", "mark_todo_completed", "update_todo_item",
     "get_todo_summary", "list_todo_files", "add_execution_record",
     "search_history", "read_history",
@@ -147,8 +148,12 @@ WEB_TOOL_NAMES = {
 }
 MEDIA_TOOL_NAMES = {
     "understand_image", "understand_video",
-    "understand_ui_design", "analyze_image_consistency",
+    "understand_ui_design", "analyze_image_consistency", "read_image",
 }
+# High-intent, small-schema media tools exposed by the auto profile when media
+# capability is available. Larger/low-frequency media tools stay behind
+# call_tool discovery.
+LIGHT_MEDIA_TOOL_NAMES = {"understand_image", "read_image"}
 MCP_TOOL_NAMES = {"list_mcp_tools", "call_mcp_tool", "get_mcp_status"}
 
 
@@ -164,10 +169,12 @@ def select_tool_names(profile: str = "auto", enable_media: bool = True, enable_m
     if profile == "core":
         return set(CORE_TOOL_NAMES)
     if profile == "auto":
-        # Everyday coding: core + the three lightweight web tools. Browser,
-        # accessibility, media and MCP schemas are opt-in because they are
-        # large and rarely used together.
-        return set(CORE_TOOL_NAMES | {"search_web", "fetch_url", "fetch_rendered"})
+        # Everyday coding: core + lightweight web tools + only the high-intent
+        # media tools with small schemas. Browser/heavy-media/MCP stay opt-in.
+        names = set(CORE_TOOL_NAMES | {"search_web", "fetch_url", "fetch_rendered"})
+        if enable_media:
+            names |= LIGHT_MEDIA_TOOL_NAMES
+        return names
     names = set(CORE_TOOL_NAMES | WEB_TOOL_NAMES)
     if enable_mcp:
         names |= MCP_TOOL_NAMES
@@ -179,7 +186,10 @@ def select_tool_names(profile: str = "auto", enable_media: bool = True, enable_m
         names |= MCP_TOOL_NAMES
         return names
     # Unknown profile names fall back to the safe auto set.
-    return set(CORE_TOOL_NAMES | {"search_web", "fetch_url", "fetch_rendered"})
+    names = set(CORE_TOOL_NAMES | {"search_web", "fetch_url", "fetch_rendered"})
+    if enable_media:
+        names |= LIGHT_MEDIA_TOOL_NAMES
+    return names
 
 
 def _make_anthropic_client(api_key: str, base_url: str):
@@ -299,16 +309,44 @@ class MainAgent(BaseAgent):
         self.model_config = model_config
         self.event_callback = None
         self.model_profile = settings.get_model_profile(model_config.get("name"))
+        try:
+            from aacode.tools.multimodal_tools import effective_multimodal_capabilities
+            multimodal_caps = effective_multimodal_capabilities()
+        except Exception:
+            multimodal_caps = {}
         media_capable = bool(
             getattr(settings.tools, "enable_media_tools", True)
-            and self.model_config.get("multimodal")
-            and getattr(settings.multimodal, "enabled", True)
+            and (
+                self.model_config.get("multimodal")
+                or self.model_profile.get("multimodal")
+                or any(multimodal_caps.get(k) for k in ("image", "video", "audio", "pdf"))
+            )
         )
         self.active_tool_names = select_tool_names(
             getattr(settings.tools, "tool_profile", "auto"),
             media_capable,
             bool(getattr(settings.tools, "enable_mcp_tools", True)),
         )
+        # read_image depends on the routed main model's image input, not on the
+        # dedicated vision model switch. Keep full-profile parity with Rust:
+        # main vision model + enable_media_tools advertises read_image even if
+        # the separate multimodal/vision service is disabled.
+        from aacode.utils.media_content import main_model_image_capable
+        main_image = main_model_image_capable(
+            {**(self.model_profile or {}), **self.model_config}
+        )
+        profile_name = str(getattr(settings.tools, "tool_profile", "auto") or "auto").lower()
+        if (
+            profile_name in ("auto", "full")
+            and getattr(settings.tools, "enable_media_tools", True)
+            and main_image
+        ):
+            self.active_tool_names.add("read_image")
+        else:
+            # A dedicated vision model makes media_capable true and adds
+            # light/full MEDIA_TOOL_NAMES in select_tool_names, but read_image
+            # depends on the routed main model, not the separate vision service.
+            self.active_tool_names.discard("read_image")
         try:
             from aacode.utils.tool_schemas import get_all_schemas as _all_schemas
             _active_schemas = {k: v for k, v in _all_schemas().items() if k in self.active_tool_names}
@@ -349,9 +387,14 @@ class MainAgent(BaseAgent):
         skills_list = self.skills_manager.get_skills_list_for_prompt()
 
         # 系统提示（替换占位符）
+        model_display_name = str(
+            self.model_config.get("name")
+            or (self.model_profile or {}).get("name")
+            or "unknown"
+        )
         system_prompt = SYSTEM_PROMPT_FOR_MAIN_AGENT.replace(
             "{skills_list}", skills_list
-        )
+        ).replace("{model_name}", model_display_name)
 
         # 注入项目目录信息到系统提示词
         system_prompt += f"\n\n## Working Directory\nYour current working directory is: {project_path.absolute()}\nAll file operations should use paths relative to this directory.\nUser skills directory: {self.skills_manager.user_skills_dir}"
@@ -840,6 +883,21 @@ mark_todo_completed(todo_id="t1") → precisely marked complete"""
         """调 with OpenAI兼容API，返回 {"text": str, "tool_calls": list}"""
         client = openai.AsyncOpenAI(api_key=api_key, base_url=base_url)
 
+        # Default: render attachment markers as neutral project references only.
+        # Do not inject base64/native media automatically; the model decides via
+        # multimodal tools whether visual inspection is needed.
+        from aacode.utils.media_content import render_messages_for_model, expand_tool_media_messages
+        messages = render_messages_for_model(messages)
+        from aacode.utils.media_content import image_max_bytes_for, main_model_image_capable
+        merged_model_cfg = {**(self.model_profile or {}), **(model_config or {})}
+        capabilities = {"image": main_model_image_capable(merged_model_cfg)}
+        messages = expand_tool_media_messages(
+            messages,
+            "openai",
+            project_path=self.project_path,
+            capabilities=capabilities,
+            max_image_bytes=image_max_bytes_for(merged_model_cfg),
+        )
         # 确保消息格式正确
         formatted_messages = []
         for msg in messages:
@@ -1071,34 +1129,27 @@ mark_todo_completed(todo_id="t1") → precisely marked complete"""
         tools: Optional[List[Dict]] = None,
     ) -> Dict[str, Any]:
         """调 with 真正的Anthropic兼容API（如MiniMax），返回 {"text": str, "tool_calls": list}"""
-        # 处理Anthropic兼容端点的URL格式调整
-        # MiniMax、DeepSeek、Kimi的Anthropic兼容端点需要特殊处理
-        adjusted_base_url = base_url
-
-        # 检查是否是Anthropic兼容端点（MiniMax、DeepSeek、Kimi）
-        if base_url and any(
-            provider in base_url.lower()
-            for provider in ["minimax", "deepseek", "moonshot"]
-        ):
-            # Anthropic SDK会自动添加/v1/messages，所以我们需要确保base_url正确
-            if base_url.endswith("/v1"):
-                # /v1 会导致重复的/v1路径，改为 /anthropic
-                adjusted_base_url = base_url[:-3] + "/anthropic"
-                print(t("net.adjust_url_dup", old=base_url, new=adjusted_base_url))
-            elif base_url.endswith("/v1/anthropic"):
-                # 已经是 /v1/anthropic，这会导致重复/v1，需要调整
-                # Anthropic SDK会添加/v1/messages，所以实际路径会是 /v1/anthropic/v1/messages
-                # 应该改为 /anthropic
-                adjusted_base_url = base_url.replace("/v1/anthropic", "/anthropic")
-                print(t("net.adjust_url_path", old=base_url, new=adjusted_base_url))
-            elif not base_url.endswith("/anthropic"):
-                # 确保以 /anthropic 结尾
-                adjusted_base_url = base_url.rstrip("/") + "/anthropic"
-                print(t("net.add_anthropic_path", old=base_url, new=adjusted_base_url))
+        # 处理 Anthropic 兼容端点 URL 格式调整（与视觉模型共用一套规则）。
+        from aacode.tools.multimodal_tools import normalize_anthropic_base_url
+        adjusted_base_url = normalize_anthropic_base_url(base_url)
+        if adjusted_base_url != base_url and base_url:
+            print(t("net.adjust_url_dup", old=base_url, new=adjusted_base_url))
 
         # 使 with  AsyncAnthropic 客户端（对标 OpenAI 的 AsyncOpenAI）
         client = _make_anthropic_client(api_key, adjusted_base_url)
 
+        from aacode.utils.media_content import render_messages_for_model, expand_tool_media_messages
+        messages = render_messages_for_model(messages)
+        from aacode.utils.media_content import image_max_bytes_for, main_model_image_capable
+        merged_model_cfg = {**(self.model_profile or {}), **(model_config or {})}
+        capabilities = {"image": main_model_image_capable(merged_model_cfg)}
+        messages = expand_tool_media_messages(
+            messages,
+            "anthropic",
+            project_path=self.project_path,
+            capabilities=capabilities,
+            max_image_bytes=image_max_bytes_for(merged_model_cfg),
+        )
         # Anthropic格式的消息转换（多个 tool_result 必须合并到同一条 user 消息）
         system_message, formatted_messages = _format_anthropic_messages(messages)
 
@@ -1339,7 +1390,9 @@ mark_todo_completed(todo_id="t1") → precisely marked complete"""
                 continue
             status = "active" if is_active else "inactive"
             description = (schema.description or "").splitlines()[0][:140]
-            rows.append(f"- {name} [{status}] — {description}")
+            required = [p.name for p in (schema.parameters or []) if getattr(p, "required", False)]
+            req_suffix = f" (required: {', '.join(required)})" if required else ""
+            rows.append(f"- {name} [{status}] — {description}{req_suffix}")
         header = (
             f"Tool profile: {getattr(settings.tools, 'tool_profile', 'auto')} "
             f"({len(active) if active is not None else 'all'} active schemas, "
@@ -1368,7 +1421,18 @@ mark_todo_completed(todo_id="t1") → precisely marked complete"""
         if name in MCP_TOOL_NAMES and not getattr(settings.tools, "enable_mcp_tools", True):
             return f"Error: MCP tools are disabled (tools.enable_mcp_tools=false): {name}"
         if name in MEDIA_TOOL_NAMES:
-            if not getattr(settings.tools, "enable_media_tools", True) or not self.model_config.get("multimodal"):
+            profile = getattr(self, "model_profile", None) or {}
+            from aacode.utils.media_content import main_model_image_capable
+            main_image = main_model_image_capable(
+                {**profile, **(getattr(self, "model_config", None) or {})}
+            )
+            if name == "read_image":
+                if not getattr(settings.tools, "enable_media_tools", True) or not main_image:
+                    return (
+                        f"Error: read_image is unavailable for the current model/profile: {name}. "
+                        "Use understand_image(image_path=...) for a text description."
+                    )
+            elif not getattr(settings.tools, "enable_media_tools", True) or not self.model_config.get("multimodal"):
                 return f"Error: media tools are disabled for this model/profile: {name}"
 
         if isinstance(arguments, str):
@@ -1488,7 +1552,9 @@ mark_todo_completed(todo_id="t1") → precisely marked complete"""
             "add_execution_record": todo_tools.add_execution_record,
             # 管理工具
             "delegate_task": self.delegate_task,
-            "create_sub_agent": self.create_sub_agent,
+            "collect_tasks": self.collect_tasks,
+            "get_task_status": self.get_task_status,
+            "cancel_task": self.cancel_task,
             # MCP工具
             "list_mcp_tools": self.list_mcp_tools,
             "call_mcp_tool": self.call_mcp_tool,
@@ -1522,16 +1588,21 @@ mark_todo_completed(todo_id="t1") → precisely marked complete"""
             pass  # 沙箱工具可选
 
         # 多模态工具（图片/视频理解）
-        multimodal_tools = MultimodalTools(project_path)
-        if getattr(settings.multimodal, "enabled", True):
-            tools.update(
-                {
-                    "understand_image": multimodal_tools.understand_image,
-                    "understand_video": multimodal_tools.understand_video,
-                    "understand_ui_design": multimodal_tools.understand_ui_design,
-                    "analyze_image_consistency": multimodal_tools.analyze_image_consistency,
-                }
-            )
+        multimodal_tools = MultimodalTools(
+            project_path,
+            main_model_config={**(self.model_profile or {}), **self.model_config},
+        )
+        # read_image does not use the dedicated vision model; it is gated by
+        # the routed main model's image-input capability.
+        tools["read_image"] = multimodal_tools.read_image
+        tools.update(
+            {
+                "understand_image": multimodal_tools.understand_image,
+                "understand_video": multimodal_tools.understand_video,
+                "understand_ui_design": multimodal_tools.understand_ui_design,
+                "analyze_image_consistency": multimodal_tools.analyze_image_consistency,
+            }
+        )
 
         # 注册工具到全局注册表
         registry = get_global_registry()
@@ -1924,6 +1995,8 @@ mark_todo_completed(todo_id="t1") → precisely marked complete"""
             "tools_hash": getattr(self, "_tools_hash", None),
             "source": "main",
         }
+        self.react_loop.subagent_report_provider = self._drain_subagent_reports
+        self.react_loop.subagent_wait_provider = self._wait_subagent_reports
         # Retrieval checkpoint is stored in the session; messages stay untouched.
         self.react_loop.context_checkpoint = self.session_manager.get_context_checkpoint()
         self.react_loop.on_checkpoint = self.session_manager.set_context_checkpoint
@@ -1939,6 +2012,10 @@ mark_todo_completed(todo_id="t1") → precisely marked complete"""
             )
         except asyncio.CancelledError:
             _task_error = asyncio.CancelledError()
+            try:
+                await self.multi_agent_system.cancel_all_background()
+            except Exception:
+                pass
             # 取消前先保存已增量持久化的消息（更新索引和时间戳）
             try:
                 await self._finalize_session_save()
@@ -1952,6 +2029,10 @@ mark_todo_completed(todo_id="t1") → precisely marked complete"""
             raise _task_error
         except Exception as e:
             _task_error = e
+            try:
+                await self.multi_agent_system.cancel_all_background()
+            except Exception:
+                pass
             print(style(t("agent.react_loop_failed", e=str(e)), fg=RED, bold=True))
             import traceback
             traceback.print_exc()
@@ -1970,6 +2051,21 @@ mark_todo_completed(todo_id="t1") → precisely marked complete"""
                     await self.browser_tools.cleanup()
             except Exception as e:
                 print(t("agent.clean_web_tools", e=str(e)))
+            try:
+                if hasattr(self, "multi_agent_system") and self.multi_agent_system.has_pending_background():
+                    await self.multi_agent_system.cancel_all_background()
+            except Exception:
+                pass
+
+        # If the loop stopped on max iterations with background children still
+        # running, wait for their reports so no task is left orphaned.
+        try:
+            if hasattr(self, "multi_agent_system") and self.multi_agent_system.has_pending_background():
+                reports = await self.multi_agent_system.wait_for_background_reports()
+                if isinstance(result, dict):
+                    result["subagent_reports"] = reports
+        except Exception:
+            pass
 
         # ─── React 循环已通过 on_new_messages 增量持久化 ─────────
         # 这里只需添加 "✅ Task completed" 标记并更新会话元数据
@@ -2013,74 +2109,125 @@ mark_todo_completed(todo_id="t1") → precisely marked complete"""
             "execution_time": execution_time,
         }
 
+    def _emit_event(self, event: Dict[str, Any]) -> None:
+        try:
+            if hasattr(self, "react_loop") and self.react_loop is not None:
+                self.react_loop._emit_event(event)
+                return
+        except Exception:
+            pass
+        cb = getattr(self, "event_callback", None)
+        if callable(cb):
+            try:
+                cb(event)
+            except Exception:
+                pass
+
     async def delegate_task(
         self,
         task_description: str,
         agent_type: str = "general",
         context_strategy: str = "isolated",
+        task_type: Optional[str] = None,
+        background: bool = True,
     ) -> Dict[str, Any]:
-        """
-        委托任务给SubAgent
-
-        Args:
-            task_description: 任务描述
-            agent_type: Agent类型 (general, code, test, research)
-            context_strategy: 上下文策略 (isolated, shared, minimal)
-
-        Returns:
-            委托结果
-        """
-        task_id = f"subtask_{len(self.tasks)}_{datetime.now().timestamp():.0f}"
-
+        """Delegate a task to a child agent, background by default."""
+        if task_type:
+            agent_type = task_type
         print(style(t("subagent.task_start", id=task_description[:50]), fg=BLUE))
-
-        # 创建子任务记录
-        self.tasks[task_id] = {
-            "description": task_description,
-            "agent_type": agent_type,
-            "context_strategy": context_strategy,
-            "status": "pending",
-            "created_at": datetime.now().isoformat(),
-            "result": None,
-        }
-
-        # 使 with 多Agent系统委托
         delegation_result = await self.multi_agent_system.delegate_task(
             task_description=task_description,
             task_type=agent_type,
             context_strategy=context_strategy,
+            background=background,
         )
-
-        self.tasks[task_id]["status"] = "delegated"
-        self.tasks[task_id]["delegation_result"] = delegation_result
-
+        task_id = delegation_result.get("task_id") or f"subtask_{len(self.tasks)}_{datetime.now().timestamp():.0f}"
+        if delegation_result.get("status") == "error":
+            self.tasks[task_id] = {
+                "description": task_description,
+                "agent_type": agent_type,
+                "context_strategy": context_strategy,
+                "status": "error",
+                "created_at": datetime.now().isoformat(),
+                "result": delegation_result,
+            }
+            return {
+                "task_id": task_id,
+                "status": "error",
+                "error": delegation_result.get("error") or "Subagent delegation failed",
+            }
+        status = "running" if background else delegation_result.get("status", "completed")
+        self.tasks[task_id] = {
+            "description": task_description,
+            "agent_type": agent_type,
+            "context_strategy": context_strategy,
+            "status": status,
+            "created_at": datetime.now().isoformat(),
+            "result": delegation_result if background else delegation_result.get("result"),
+        }
+        if background:
+            return {
+                "task_id": task_id,
+                "status": "running",
+                "background": True,
+                "message": "Subagent started in background. Use collect_tasks to wait for its report.",
+            }
         return {
             "task_id": task_id,
-            "status": "delegated",
+            "status": status,
             "delegation_result": delegation_result,
         }
 
+    def _sync_subagent_task_rows(self, rows: Any) -> None:
+        for row in rows or []:
+            task_id = row.get("task_id") if isinstance(row, dict) else None
+            if task_id in self.tasks:
+                self.tasks[task_id]["status"] = row.get("status")
+                self.tasks[task_id]["result"] = row.get("result")
+
+    def _drain_subagent_reports(self) -> Any:
+        reports = self.multi_agent_system.drain_reports()
+        self._sync_subagent_task_rows(reports)
+        return reports
+
+    async def _wait_subagent_reports(self) -> Any:
+        reports = await self.multi_agent_system.wait_for_background_reports()
+        self._sync_subagent_task_rows(reports)
+        return reports
+
+    async def collect_tasks(
+        self,
+        task_ids: Optional[Any] = None,
+        wait: bool = True,
+        timeout: Optional[int] = None,
+    ) -> Dict[str, Any]:
+        if isinstance(task_ids, str):
+            task_ids = [task_ids]
+        wait_seconds = float(timeout) if timeout and int(timeout) > 0 else None
+        rows = await self.multi_agent_system.collect_tasks(
+            task_ids=list(task_ids) if task_ids else None,
+            wait=bool(wait),
+            timeout=wait_seconds,
+        )
+        self._sync_subagent_task_rows(rows)
+        return {"tasks": rows}
+
+    def get_task_status(self, task_id: str) -> Dict[str, Any]:
+        row = self.multi_agent_system.get_task_status(str(task_id or ""))
+        if row.get("status") != "error" and task_id in self.tasks:
+            self.tasks[task_id]["status"] = row.get("status")
+            self.tasks[task_id]["result"] = row.get("result")
+        return row
+
+    async def cancel_task(self, task_id: str) -> Dict[str, Any]:
+        row = await self.multi_agent_system.cancel_task(str(task_id or ""))
+        if task_id in self.tasks:
+            self.tasks[task_id]["status"] = row.get("status")
+            self.tasks[task_id]["result"] = row.get("result")
+        return row
+
     async def check_task_status(self, task_id: str) -> Dict[str, Any]:
-        """检查任务状态"""
-        if task_id not in self.tasks:
-            return {"error": f"Task not found: {task_id}"}
-
-        task = self.tasks[task_id]
-
-        # 检查SubAgent状态
-        if task["status"] == "delegated":
-            if task_id in self.multi_agent_system.tasks:
-                subtask = self.multi_agent_system.tasks[task_id]
-                task["status"] = subtask.status
-                task["result"] = subtask.result
-
-        return {
-            "task_id": task_id,
-            "status": task["status"],
-            "description": task["description"],
-            "result": task.get("result"),
-            "created_at": task["created_at"],
-        }
+        return self.get_task_status(task_id)
 
     async def create_sub_agent(
         self, agent_type: str = "code", capabilities: Optional[List[str]] = None

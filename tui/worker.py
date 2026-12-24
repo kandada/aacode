@@ -32,7 +32,7 @@ async def _run(args) -> int:
     try:
         from aacode.utils.env_loader import load_env_files
         from aacode.config import settings as _settings
-        skip = {"LLM_API_KEY", "LLM_API_URL", "LLM_MODEL_NAME", "LLM_GATEWAY"} if _settings.model.api_key else set()
+        skip = {"LLM_API_KEY", "LLM_API_URL", "LLM_MODEL_NAME", "LLM_GATEWAY"} if _settings.get_model_profile().get("api_key") else set()
         load_env_files(project, skip_keys=skip)
     except Exception:
         pass

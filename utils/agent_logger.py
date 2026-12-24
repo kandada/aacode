@@ -34,14 +34,25 @@ class AgentLogger:
     ) -> str:
         """开始新任务，创建日志文件"""
         # 生成任务ID和日志文件名
+        now = datetime.now()
         if not task_id:
-            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            timestamp = now.strftime("%Y%m%d_%H%M%S_%f")
             task_id = f"task_{timestamp}"
 
+        # Microsecond suffix keeps parallel agents' log files distinct even
+        # when they start in the same millisecond.
         log_filename = (
-            f"agent_thought_and_action_{datetime.now().strftime('%Y%m%d_%H%M%S')}.log"
+            f"agent_thought_and_action_{now.strftime('%Y%m%d_%H%M%S_%f')}.log"
         )
         self.current_log_file = self.logs_dir / log_filename
+
+        # Close a previous handle if start_task is reused on this logger.
+        if self.file_handle is not None:
+            try:
+                await self.file_handle.close()
+            except Exception:
+                pass
+            self.file_handle = None
 
         # 打开日志文件
         self.file_handle = await aiofiles.open(
@@ -206,9 +217,14 @@ class AgentLogger:
 
         await self._write_log_entry(log_entry)
 
-        # 关闭文件
-        await self.file_handle.close()
+        # 关闭文件（局部引用，避免并发路径把共享句柄置空后再次 close）
+        handle = self.file_handle
         self.file_handle = None
+        if handle is not None:
+            try:
+                await handle.close()
+            except Exception:
+                pass
 
         if self.current_log_file:
             print(f"📋 Task log saved: {self.current_log_file.name}")

@@ -762,6 +762,22 @@ GET_MCP_STATUS_SCHEMA = ToolSchema(
 
 # ==================== Multimodal Tools Schemas ====================
 
+READ_IMAGE_SCHEMA = ToolSchema(
+    name="read_image",
+    description="Load a project image into the current model context for direct inspection (not via the configured vision model). Requires the routed main model and provider to support image input in tool results; if unavailable, use understand_image for a text description.",
+    parameters=[
+        ToolParameter(
+            name="image_path",
+            type=str,
+            required=True,
+            description="Project image path, e.g. 'attachments/screenshot.png'",
+            example="attachments/screenshot.png",
+            aliases=["image", "path", "file"],
+        ),
+    ],
+    returns="Returns an [[aacode-read-image:path]] marker that the provider layer lowers into image input for the routed main model",
+)
+
 UNDERSTAND_IMAGE_SCHEMA = ToolSchema(
     name="understand_image",
     description="Understand image content - supports single or multiple images. Can be used to analyze screenshots, photos, design drafts, etc. This tool is especially suitable for scenarios where you need to view images but don't need to generate code.",
@@ -984,7 +1000,8 @@ DELEGATE_TASK_SCHEMA = ToolSchema(
     name="delegate_task",
     description=(
         "Delegate a self-contained subtask to a focused sub-agent with its own context, "
-        "token budget, and tool subset. Returns a compact result, not the full transcript."
+        "token budget, and tool subset. Background by default; for independent work call "
+        "multiple delegate_task in one response, then collect_tasks(wait=true). Returns a compact result."
     ),
     parameters=[
         ToolParameter(
@@ -1000,6 +1017,7 @@ DELEGATE_TASK_SCHEMA = ToolSchema(
             type=str,
             required=False,
             default="general",
+            aliases=["agent_type"],
             description="One of: general, code, test, research. Selects the child's tool subset.",
             example="code",
         ),
@@ -1011,6 +1029,14 @@ DELEGATE_TASK_SCHEMA = ToolSchema(
             description="isolated (default), minimal, or shared. Shared/minimal add a short project summary, never the full transcript.",
             example="isolated",
         ),
+        ToolParameter(
+            name="background",
+            type=bool,
+            required=False,
+            default=True,
+            description="Default true: start child in-process and return task_id immediately; launch multiple in one response for parallel work, then use collect_tasks(wait=true). Set false only for one quick blocking child.",
+            example=True,
+        ),
     ],
     examples=[
         {"task_description": "Run the test suite and summarize failures.", "task_type": "test"},
@@ -1019,6 +1045,72 @@ DELEGATE_TASK_SCHEMA = ToolSchema(
     returns="Returns task_id, status, and a compact result with final answer, iterations, usage, and optional spill path.",
 )
 
+
+SEARCH_PARENT_HISTORY_SCHEMA = ToolSchema(
+    name="search_parent_history",
+    description=(
+        "Search a read-only snapshot of the parent agent session. Use this when the "
+        "task brief is insufficient and you need to recall parent decisions, constraints, "
+        "or prior findings. Does not allow reading arbitrary sessions."
+    ),
+    parameters=[
+        ToolParameter(name="query", type=str, required=True, aliases=["q", "text", "keyword"], description="Text to search in the parent session.", example="auth middleware"),
+        ToolParameter(name="role", type=str, required=False, default="", description="Optional parent message role: user, assistant, tool.", example="user"),
+        ToolParameter(name="limit", type=int, required=False, default=20, description="Maximum matching parent messages (1-50).", example=20),
+        ToolParameter(name="offset", type=int, required=False, default=0, description="Pagination offset.", example=0),
+    ],
+    returns="Bounded snippets with parent message indices; use read_parent_history to inspect a range.",
+)
+
+READ_PARENT_HISTORY_SCHEMA = ToolSchema(
+    name="read_parent_history",
+    description=(
+        "Read a bounded slice of the read-only parent session snapshot by parent message "
+        "index. Use search_parent_history first to find relevant indices."
+    ),
+    parameters=[
+        ToolParameter(name="start_index", type=int, required=False, default=0, aliases=["start", "from"], description="First parent message index (0-based).", example=0),
+        ToolParameter(name="max_messages", type=int, required=False, default=20, aliases=["limit", "count"], description="Maximum parent messages to return (1-50).", example=20),
+        ToolParameter(name="max_chars", type=int, required=False, default=12000, aliases=["max_output", "chars"], description="Maximum returned characters (1000-30000).", example=12000),
+    ],
+    returns="Bounded parent message text with original indices; system messages and secrets are omitted/redacted.",
+)
+
+GET_PARENT_SUMMARY_SCHEMA = ToolSchema(
+    name="get_parent_summary",
+    description="Return the parent session context brief (objective, recent user messages, parent notes).",
+    parameters=[],
+    returns="A compact read-only brief of the parent session snapshot.",
+)
+
+COLLECT_TASKS_SCHEMA = ToolSchema(
+    name="collect_tasks",
+    description="Collect results from background sub-agent tasks. Wait for them by default, then return structured reports.",
+    parameters=[
+        ToolParameter(name="task_ids", type=list, required=False, default=None, aliases=["tasks", "ids"], description="Optional list of task ids; omit to collect all background tasks."),
+        ToolParameter(name="wait", type=bool, required=False, default=True, description="Wait for running tasks before returning.", example=True),
+        ToolParameter(name="timeout", type=int, required=False, default=0, aliases=["timeout_seconds", "time_limit"], description="Optional wait timeout in seconds; 0 means wait until child timeout.", example=0),
+    ],
+    returns="List of task ids, statuses and compact structured results.",
+)
+
+GET_TASK_STATUS_SCHEMA = ToolSchema(
+    name="get_task_status",
+    description="Inspect one sub-agent task status without blocking.",
+    parameters=[
+        ToolParameter(name="task_id", type=str, required=True, aliases=["id"], description="Task id returned by delegate_task."),
+    ],
+    returns="task_id, status, pending flag, and structured result when available.",
+)
+
+CANCEL_TASK_SCHEMA = ToolSchema(
+    name="cancel_task",
+    description="Cancel a running background sub-agent task.",
+    parameters=[
+        ToolParameter(name="task_id", type=str, required=True, aliases=["id"], description="Task id returned by delegate_task."),
+    ],
+    returns="Final task status after cancellation.",
+)
 
 SUBMIT_RESULT_SCHEMA = ToolSchema(
     name="submit_result",
@@ -1170,12 +1262,19 @@ ALL_SCHEMAS = {
     "search_history": SEARCH_HISTORY_SCHEMA,
     "read_history": READ_HISTORY_SCHEMA,
     "delegate_task": DELEGATE_TASK_SCHEMA,
+    "collect_tasks": COLLECT_TASKS_SCHEMA,
+    "get_task_status": GET_TASK_STATUS_SCHEMA,
+    "cancel_task": CANCEL_TASK_SCHEMA,
+    "search_parent_history": SEARCH_PARENT_HISTORY_SCHEMA,
+    "read_parent_history": READ_PARENT_HISTORY_SCHEMA,
+    "get_parent_summary": GET_PARENT_SUMMARY_SCHEMA,
     "submit_result": SUBMIT_RESULT_SCHEMA,
     # MCP Tools
     "list_mcp_tools": LIST_MCP_TOOLS_SCHEMA,
     "call_mcp_tool": CALL_MCP_TOOL_SCHEMA,
     "get_mcp_status": GET_MCP_STATUS_SCHEMA,
     # Multimodal Tools
+    "read_image": READ_IMAGE_SCHEMA,
     "understand_image": UNDERSTAND_IMAGE_SCHEMA,
     "understand_video": UNDERSTAND_VIDEO_SCHEMA,
     "understand_ui_design": UNDERSTAND_UI_DESIGN_SCHEMA,

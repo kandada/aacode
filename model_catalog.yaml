@@ -1,0 +1,685 @@
+agent:
+  enable_auto_planning: true
+  enable_todo_tracking: true
+  max_react_iterations: 300
+  max_sub_agent_concurrency: 3
+  max_sub_agent_depth: 2
+  max_sub_agent_iterations: 100
+  subagent_input_token_budget: 400000
+  subagent_model: ''
+  subagent_output_token_budget: 60000
+  subagent_timeout_seconds: 600
+config_version: 3
+context:
+  compact_keep_rounds: 10
+  compact_protect_user_rounds: 2
+  compact_summary_steps: 10
+  compact_threshold: 32000
+  compact_trigger_tokens: 512000
+  headroom_tokens: 65536
+  history_compression: true
+  inline_head_chars: 8000
+  inline_tail_chars: 4000
+  inline_tool_tokens: 6000
+  max_context_length: 1000000
+  overflow_retries: 1
+  prune_enabled: true
+  prune_head_chars: 4096
+  prune_min_rounds: 4
+  prune_tail_chars: 1024
+  prune_threshold_chars: 8192
+  read_cache_enabled: true
+  repeat_tool_enabled: true
+  repeat_tool_thresholds:
+  - 3
+  - 5
+  - 8
+  retain_ratio: 0.16
+  retrieval_keep_min_rounds: 4
+  retrieval_keep_recent_user_messages: 2
+  retrieval_keep_tokens: 0
+  retrieval_trigger_tokens: 0
+  strategy: file_based
+  summary_max_tokens: 2000
+  summary_min_shadow_tokens: 30000
+  summary_mode: adaptive
+  summary_model: ''
+  summary_provider: ''
+  task_input_token_budget: 0
+  task_output_token_budget: 0
+  use_vector_store: false
+  window_ratio: 0.8
+default_model: deepseek
+language: en
+limits:
+  max_auto_read_lines: 200
+  max_context_files: 50
+  max_file_list_results: 100
+  max_retries: 1
+  max_search_results: 10
+  prioritize_file_types: true
+  shell_output_preview: 200
+  structure_preview_lines: 50
+mcp:
+  auto_connect: true
+  connection_timeout: 30
+  enabled: true
+  max_retries: 1
+  sse_servers:
+  - enabled: false
+    name: filesystem
+    retry_count: 3
+    timeout: 30
+    url: http://localhost:3001
+  - enabled: false
+    name: database
+    retry_count: 3
+    timeout: 30
+    url: http://localhost:3002
+  - enabled: false
+    name: web_search
+    retry_count: 3
+    timeout: 30
+    url: http://localhost:3003
+  std_servers:
+  - args:
+    - -c
+    - print('MCP server placeholder')
+    command: python3
+    enabled: false
+    name: local_tools
+    retry_count: 3
+    timeout: 30
+model:
+  default_model: deepseek
+  max_tokens: 32000
+  temperature: 0.7
+models:
+  alibaba_qwen3_7_plus:
+    api_key: ''
+    base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
+    context_window: 1000000
+    enabled: true
+    gateway: openai
+    max_output_tokens: 128000
+    multimodal: true
+    name: qwen3.7-plus
+    pricing:
+      cache_read: 0.0552
+      cache_write: 0.345
+      input: 0.276
+      output: 1.101
+    provider: alibaba
+    source: catalog
+    video: false
+    audio: false
+    pdf: false
+    multimodal_source: catalog
+  alibaba_qwen3_8_max:
+    api_key: ''
+    base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
+    context_window: 1000000
+    enabled: true
+    gateway: openai
+    max_output_tokens: 128000
+    multimodal: true
+    name: qwen3.8-max
+    pricing:
+      cache_read: 0.22218
+      cache_write: 2.22179
+      input: 1.77744
+      output: 5.33231
+    provider: alibaba
+    source: catalog
+    video: false
+    audio: false
+    pdf: false
+    multimodal_source: catalog
+  alibaba_qwen3_coder_flash:
+    api_key: ''
+    base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
+    context_window: 1000000
+    enabled: true
+    gateway: openai
+    max_output_tokens: 65536
+    multimodal: false
+    name: qwen3-coder-flash
+    pricing:
+      cache_read: 0.0288
+      cache_write: 0.18
+      input: 0.144
+      output: 0.574
+    provider: alibaba
+    source: catalog
+    video: false
+    audio: false
+    pdf: false
+    multimodal_source: catalog
+  anthropic_claude_haiku_5_5:
+    api_key: ''
+    base_url: https://api.anthropic.com
+    context_window: 1000000
+    enabled: true
+    gateway: anthropic
+    max_output_tokens: 128000
+    multimodal: true
+    name: claude-haiku-5-5
+    pricing:
+      cache_read: 0.01
+      cache_write: 0.125
+      input: 0.1
+      output: 0.5
+    provider: anthropic
+    source: catalog
+    video: false
+    audio: false
+    pdf: false
+    multimodal_source: catalog
+  anthropic_claude_opus_5_5:
+    api_key: ''
+    base_url: https://api.anthropic.com
+    context_window: 1000000
+    enabled: true
+    gateway: anthropic
+    max_output_tokens: 128000
+    multimodal: true
+    name: claude-opus-5-5
+    pricing:
+      cache_read: 0.2
+      cache_write: 5
+      input: 4
+      output: 20
+    provider: anthropic
+    source: catalog
+    video: false
+    audio: false
+    pdf: false
+    multimodal_source: catalog
+  anthropic_claude_sonnet_5_5:
+    api_key: ''
+    base_url: https://api.anthropic.com
+    context_window: 1000000
+    enabled: true
+    gateway: anthropic
+    max_output_tokens: 128000
+    multimodal: true
+    name: claude-sonnet-5-5
+    pricing:
+      cache_read: 0.1
+      cache_write: 2.5
+      input: 2
+      output: 10
+    provider: anthropic
+    source: catalog
+    video: false
+    audio: false
+    pdf: false
+    multimodal_source: catalog
+  deepseek:
+    api_key: ''
+    base_url: https://api.deepseek.com/v1
+    context_window: 1048576
+    enabled: true
+    gateway: openai
+    max_output_tokens: 393216
+    multimodal: true
+    name: deepseek-flash
+    provider: deepseek
+    source: catalog
+    display_name: DeepSeek-V4.1-Flash
+    video: false
+    audio: false
+    pdf: false
+    multimodal_source: catalog
+  deepseek_v4_pro:
+    api_key: ''
+    base_url: https://api.deepseek.com/v1
+    context_window: 1048576
+    enabled: true
+    gateway: openai
+    max_output_tokens: 393216
+    multimodal: false
+    name: deepseek-v4-pro
+    pricing:
+      cache_read: 0.022
+      input: 0.66
+      output: 1.98
+    provider: deepseek
+    source: catalog
+    display_name: DeepSeek-V4-Pro
+    video: false
+    audio: false
+    pdf: false
+    multimodal_source: catalog
+  groq_qwen3_8_27b:
+    api_key: ''
+    base_url: https://api.groq.com/openai/v1
+    context_window: 131072
+    enabled: true
+    gateway: openai
+    max_output_tokens: 16384
+    multimodal: true
+    name: qwen/qwen3.8-27b
+    pricing:
+      input: 0.8
+      output: 4
+    provider: groq
+    source: catalog
+    video: false
+    audio: false
+    pdf: false
+    multimodal_source: catalog
+  minimax_m2_7:
+    api_key: ''
+    base_url: https://api.minimax.chat/anthropic
+    context_window: 204800
+    enabled: true
+    gateway: anthropic
+    max_output_tokens: 128000
+    multimodal: false
+    name: MiniMax-M2.7
+    pricing:
+      cache_read: 0.0627
+      cache_write: 0.3922
+      input: 0.3137
+      output: 1.2549
+    provider: minimax
+    source: catalog
+    video: false
+    audio: false
+    pdf: false
+    multimodal_source: catalog
+  minimax_m3:
+    api_key: ''
+    base_url: https://api.minimax.chat/anthropic
+    context_window: 1000000
+    enabled: true
+    gateway: anthropic
+    max_output_tokens: 128000
+    multimodal: true
+    name: MiniMax-M3
+    pricing:
+      cache_read: 0.0627
+      input: 0.3137
+      output: 1.2549
+    provider: minimax
+    source: catalog
+    video: false
+    audio: false
+    pdf: false
+    multimodal_source: catalog
+  minimax_m3_1_flash:
+    api_key: ''
+    base_url: https://api.minimax.chat/anthropic
+    context_window: 1000000
+    enabled: true
+    gateway: anthropic
+    max_output_tokens: 128000
+    multimodal: true
+    name: MiniMax-M3.1-Flash
+    pricing:
+      cache_read: 0.0149
+      input: 0.1494
+      output: 0.5976
+    provider: minimax
+    source: catalog
+    video: false
+    audio: false
+    pdf: false
+    multimodal_source: catalog
+  mistral_codestral_latest:
+    api_key: ''
+    base_url: https://api.mistral.ai/v1
+    context_window: 256000
+    enabled: true
+    gateway: openai
+    max_output_tokens: 4096
+    multimodal: true
+    name: codestral-latest
+    pricing:
+      cache_read: 0.03
+      input: 0.3
+      output: 0.9
+    provider: mistral
+    source: catalog
+    video: false
+    audio: false
+    pdf: false
+    multimodal_source: catalog
+  mistral_large_latest:
+    api_key: ''
+    base_url: https://api.mistral.ai/v1
+    context_window: 262144
+    enabled: true
+    gateway: openai
+    max_output_tokens: 128000
+    multimodal: true
+    name: mistral-large-2512
+    pricing:
+      cache_read: 0.05
+      input: 0.5
+      output: 1.5
+    provider: mistral
+    source: catalog
+    video: false
+    audio: false
+    pdf: false
+    multimodal_source: catalog
+  moonshot_kimi_k2_7_code:
+    api_key: ''
+    base_url: https://api.moonshot.cn/v1
+    context_window: 262144
+    enabled: true
+    gateway: openai
+    max_output_tokens: 128000
+    multimodal: true
+    name: kimi-k2.7-code
+    pricing:
+      cache_read: 0.1942
+      input: 0.9711
+      output: 4.0337
+    provider: moonshot
+    source: catalog
+    video: false
+    audio: false
+    pdf: false
+    multimodal_source: catalog
+  moonshot_kimi_k3:
+    api_key: ''
+    base_url: https://api.moonshot.cn/v1
+    context_window: 1048576
+    enabled: true
+    gateway: openai
+    max_output_tokens: 128000
+    multimodal: true
+    name: kimi-k3
+    pricing:
+      cache_read: 0.2988
+      cache_write: 2.9879
+      input: 2.9879
+      output: 14.9395
+    provider: moonshot
+    source: catalog
+    video: false
+    audio: false
+    pdf: false
+    multimodal_source: catalog
+  moonshot_kimi_k3_1_pro:
+    api_key: ''
+    base_url: https://api.moonshot.cn/v1
+    context_window: 1048576
+    enabled: true
+    gateway: openai
+    max_output_tokens: 128000
+    multimodal: true
+    name: kimi-k3.1-pro
+    pricing:
+      cache_read: 0.1944
+      cache_write: 1.9437
+      input: 1.9437
+      output: 10.1671
+    provider: moonshot
+    source: catalog
+    video: false
+    audio: false
+    pdf: false
+    multimodal_source: catalog
+  openai_gpt_5_4:
+    api_key: ''
+    base_url: https://api.openai.com/v1
+    context_window: 1050000
+    enabled: true
+    gateway: openai
+    max_output_tokens: 128000
+    multimodal: true
+    name: gpt-5.4
+    pricing:
+      cache_read: 0.25
+      input: 2.5
+      output: 15
+    provider: openai
+    source: catalog
+    video: false
+    audio: false
+    pdf: false
+    multimodal_source: catalog
+  openai_gpt_5_5:
+    api_key: ''
+    base_url: https://api.openai.com/v1
+    context_window: 1050000
+    enabled: true
+    gateway: openai
+    max_output_tokens: 128000
+    multimodal: true
+    name: gpt-5.5
+    pricing:
+      cache_read: 0.5
+      input: 5
+      output: 30
+    provider: openai
+    source: catalog
+    video: false
+    audio: false
+    pdf: false
+    multimodal_source: catalog
+  openai_gpt_5_6_sol:
+    api_key: ''
+    base_url: https://api.openai.com/v1
+    context_window: 1050000
+    enabled: true
+    gateway: openai
+    max_output_tokens: 128000
+    multimodal: true
+    name: gpt-5.6-sol
+    pricing:
+      cache_read: 0.4
+      cache_write: 5
+      input: 4
+      output: 20
+    provider: openai
+    source: catalog
+    video: false
+    audio: false
+    pdf: false
+    multimodal_source: catalog
+  stepfun_step_3_7_flash:
+    api_key: ''
+    base_url: https://api.stepfun.com/v1
+    context_window: 256000
+    enabled: true
+    gateway: openai
+    max_output_tokens: 128000
+    multimodal: true
+    name: step-3.7-flash
+    pricing:
+      cache_read: 0.04035
+      input: 0.20175
+      output: 1.21052
+    provider: stepfun
+    source: catalog
+    video: false
+    audio: false
+    pdf: false
+    multimodal_source: catalog
+  stepfun_step_5_preview:
+    api_key: ''
+    base_url: https://api.stepfun.com/v1
+    context_window: 1000000
+    enabled: true
+    gateway: openai
+    max_output_tokens: 65536
+    multimodal: true
+    name: step-5-preview
+    pricing:
+      cache_read: 0.10461
+      input: 1.04613
+      output: 2.98895
+    provider: stepfun
+    source: catalog
+    video: false
+    audio: false
+    pdf: false
+    multimodal_source: catalog
+  xai_grok_4_6:
+    api_key: ''
+    base_url: https://api.x.ai/v1
+    context_window: 500000
+    enabled: true
+    gateway: openai
+    max_output_tokens: 128000
+    multimodal: true
+    name: grok-4.6
+    pricing:
+      cache_read: 0.5
+      input: 2
+      output: 6
+    provider: xai
+    source: catalog
+    video: false
+    audio: false
+    pdf: false
+    multimodal_source: catalog
+  xai_grok_4_7:
+    api_key: ''
+    base_url: https://api.x.ai/v1
+    context_window: 500000
+    enabled: true
+    gateway: openai
+    max_output_tokens: 128000
+    multimodal: true
+    name: grok-4.7
+    pricing:
+      cache_read: 0.5
+      input: 2
+      output: 6
+    provider: xai
+    source: catalog
+    video: false
+    audio: false
+    pdf: false
+    multimodal_source: catalog
+  zhipu_glm_5_2:
+    api_key: ''
+    base_url: https://open.bigmodel.cn/api/paas/v4
+    context_window: 1000000
+    enabled: true
+    gateway: openai
+    max_output_tokens: 128000
+    multimodal: false
+    name: glm-5.2
+    pricing:
+      cache_read: 0.29879
+      input: 1.19516
+      output: 4.18306
+    provider: zhipu
+    source: catalog
+    video: false
+    audio: false
+    pdf: false
+    multimodal_source: catalog
+  zhipu_glm_5_3:
+    api_key: ''
+    base_url: https://open.bigmodel.cn/api/paas/v4
+    context_window: 1000000
+    enabled: true
+    gateway: openai
+    max_output_tokens: 128000
+    multimodal: false
+    name: glm-5.3
+    pricing:
+      cache_read: 0.29879
+      input: 1.19516
+      output: 4.18306
+    provider: zhipu
+    source: catalog
+    video: false
+    audio: false
+    pdf: false
+    multimodal_source: catalog
+multimodal:
+  default_model: moonshot_kimi_k2.5
+  enabled: true
+  models:
+    minimax_m2.5:
+      api_key: ''
+      base_url: https://api.minimax.chat/v1
+      gateway: anthropic
+      max_image_size: 10485760
+      max_video_size: 104857600
+      name: MiniMax-M2.5
+      provider: minimax
+      supported_formats:
+        images:
+        - .jpg
+        - .jpeg
+        - .png
+        - .gif
+        - .webp
+        - .bmp
+        videos:
+        - .mp4
+        - .avi
+        - .mov
+        - .mkv
+        - .webm
+      video: true
+      vision: true
+    moonshot_kimi_k2.5:
+      api_key: ''
+      base_url: https://api.moonshot.cn/v1
+      gateway: openai
+      max_image_size: 10485760
+      max_video_size: 104857600
+      name: kimi-k2.5
+      provider: moonshot
+      supported_formats:
+        images:
+        - .jpg
+        - .jpeg
+        - .png
+        - .gif
+        - .webp
+        - .bmp
+        videos:
+        - .mp4
+        - .avi
+        - .mov
+        - .mkv
+        - .webm
+      video: true
+      vision: true
+output:
+  budget_ratio: 0.6
+  display_preview_chars: 3000
+  max_preview_tokens: 2000
+safety:
+  allow_network: true
+  dangerous_command_action: ask
+  enable_safety_guard: true
+  max_file_size: 52428800
+  restrict_to_project: false
+  unknown_command_action: allow
+skills:
+  auto_discover: true
+  enabled: true
+  skills_dir: skills
+timeouts:
+  code_execution: 60
+  file_search: 20
+  model_summary: 60
+  sandbox_command: 120
+  shell_command: 30
+  web_request: 60
+tools:
+  enable_code_execution: true
+  enable_fallback_scrape: true
+  enable_sandbox: true
+  enable_search: true
+  enable_shell: true
+  enable_testing: true
+  enable_web_search: true
+  max_execution_time: 60
+  sandbox_type: docker
+  search_api_key: ''
+  search_api_url: http://192.168.0.106:8081
+  search_engine: searxng

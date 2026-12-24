@@ -53,6 +53,13 @@ SLASH_COMMANDS = [
     ("/help", "Keyboard shortcuts and commands"),
     ("/model", "Choose the model for the next task"),
     ("/models", "Alias for /model"),
+    ("/connect", "Connect a provider and paste its API key"),
+    ("/attach", "Attach media (supports @ file search; /attach browse for directories)"),
+    ("/detach", "Remove a pending attachment"),
+    ("/capabilities", "Show or edit model multimodal capabilities"),
+    ("/subagents", "Inspect background sub-agents"),
+    ("/tasks", "Alias for /subagents"),
+    ("/providers", "Inspect configured providers"),
     ("/settings", "Inspect settings; e edits the YAML in $EDITOR"),
     ("/config", "Alias for /settings"),
     ("/reload", "Reload the configuration file"),
@@ -121,11 +128,28 @@ class Composer(TextArea):
     def on_text_area_changed(self, event: TextArea.Changed) -> None:
         try:
             self.app.update_slash_menu(self.text)  # type: ignore[attr-defined]
+            self.app.update_attach_menu(self.text)  # type: ignore[attr-defined]
         except Exception:
             pass
 
     async def _on_key(self, event: events.Key) -> None:
         app = self.app
+        if getattr(app, "attach_menu_visible", False):
+            if event.key in ("up", "down"):
+                event.prevent_default()
+                event.stop()
+                app.move_attach_menu(-1 if event.key == "up" else 1)  # type: ignore[attr-defined]
+                return
+            if event.key in ("tab", "enter", "ctrl+m"):
+                event.prevent_default()
+                event.stop()
+                await app.complete_attach_menu()  # type: ignore[attr-defined]
+                return
+            if event.key == "escape":
+                event.prevent_default()
+                event.stop()
+                app.hide_attach_menu()  # type: ignore[attr-defined]
+                return
         if getattr(app, "slash_menu_visible", False):
             if event.key in ("up", "down"):
                 event.prevent_default()
@@ -299,6 +323,8 @@ class ListScreen(ModalScreen[Optional[str]]):
         self._choose()
 
     def _choose(self) -> None:
+        if time.monotonic() < getattr(self, "_nav_guard_until", 0.0):
+            return
         if not self._visible:
             self.dismiss(None)
             return
@@ -323,6 +349,164 @@ class ListScreen(ModalScreen[Optional[str]]):
                 self.query_one("#list-filter", Input).focus()
 
     def action_dismiss_screen(self) -> None:
+        self.dismiss(None)
+
+
+class SubagentsScreen(ListScreen):
+    BINDINGS = [
+        Binding("escape", "dismiss_screen", "Close", show=False),
+        Binding("c", "cancel_selected", "Cancel", show=True),
+        Binding("d", "dismiss_selected", "Dismiss", show=True),
+    ]
+
+    def __init__(self, items: List[Dict[str, str]]) -> None:
+        super().__init__(
+            "Subagents",
+            items,
+            hint="Enter result · c cancel · d dismiss · Esc close",
+            filterable=False,
+        )
+
+    async def on_mount(self) -> None:
+        await super().on_mount()
+        self.set_interval(0.4, self._refresh_from_app)
+
+    def _refresh_from_app(self) -> None:
+        builder = getattr(self.app, "_subagent_items", None)
+        if not callable(builder):
+            return
+        items = builder()
+        if items == self.items:
+            return
+        try:
+            options = self.query_one("#list-options", OptionList)
+            highlighted = options.highlighted or 0
+        except Exception:
+            highlighted = 0
+        self.items = items
+        self._populate("")
+        try:
+            options = self.query_one("#list-options", OptionList)
+            if self._visible:
+                options.highlighted = max(0, min(highlighted, len(self._visible) - 1))
+        except Exception:
+            pass
+
+    def _selected_id(self) -> str:
+        options = self.query_one("#list-options", OptionList)
+        index = max(0, min(options.highlighted or 0, max(0, len(self._visible) - 1)))
+        if not self._visible:
+            return ""
+        return str(self._visible[index].get("id") or "")
+
+    def action_cancel_selected(self) -> None:
+        task_id = self._selected_id()
+        if task_id:
+            self.app.cancel_subagent_task(task_id)  # type: ignore[attr-defined]
+
+    def action_dismiss_selected(self) -> None:
+        task_id = self._selected_id()
+        if task_id:
+            self.app.dismiss_subagent_task(task_id)  # type: ignore[attr-defined]
+            self.dismiss(None)
+
+
+class AttachmentPickerScreen(ListScreen):
+    """Filesystem media picker with path input and parent-directory navigation."""
+
+    ALLOWED_EXTENSIONS = {
+        ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp",
+        ".mp4", ".mov", ".webm", ".mkv", ".avi",
+        ".mp3", ".wav", ".m4a", ".ogg", ".pdf",
+    }
+
+    def __init__(self, start_dir: Path) -> None:
+        self.current_dir = Path(start_dir).expanduser().absolute()
+        self._nav_guard_until = 0.0
+        super().__init__(
+            f"Attach media · {self.current_dir}",
+            [],
+            hint="Enter open/select · type a path or filter · Esc close",
+            filter_placeholder="Type a directory/file path or filter…",
+        )
+
+    def _load_items(self) -> List[Dict[str, str]]:
+        items: List[Dict[str, str]] = []
+        parent = self.current_dir.parent
+        if parent != self.current_dir:
+            items.append({"id": f"dir:{parent}", "label": "..", "desc": f"parent: {parent}"})
+        dirs: List[Path] = []
+        files: List[Path] = []
+        try:
+            for path in sorted(self.current_dir.iterdir(), key=lambda p: p.name.lower()):
+                if path.name.startswith(".") and path.is_dir():
+                    # Keep hidden directories navigable if user explicitly entered them.
+                    pass
+                if path.is_dir():
+                    dirs.append(path)
+                elif path.is_file() and path.suffix.lower() in self.ALLOWED_EXTENSIONS:
+                    files.append(path)
+        except Exception:
+            pass
+        for path in dirs[:200]:
+            items.append({"id": f"dir:{path}", "label": f"{path.name}/", "desc": "directory"})
+        for path in files[:300]:
+            try:
+                size = f" · {path.stat().st_size} bytes"
+            except OSError:
+                size = ""
+            items.append({"id": f"file:{path}", "label": path.name, "desc": f"{path.suffix.lower()}{size}"})
+        if not items:
+            items = [{"id": "", "label": "No media files or subdirectories", "desc": str(self.current_dir)}]
+        return items
+
+    def _navigate(self, target: Path) -> None:
+        self.current_dir = Path(target).expanduser().absolute()
+        self._nav_guard_until = time.monotonic() + 0.2
+        self.title = f"Attach media · {self.current_dir}"
+        self.items = self._load_items()
+        try:
+            self.query_one(".modal-title", Static).update(self.title)
+        except Exception:
+            pass
+        self.query_one("#list-filter", Input).value = ""
+        self._populate("")
+
+    async def on_mount(self) -> None:
+        self.items = self._load_items()
+        await super().on_mount()
+
+    def on_input_submitted(self, event: Input.Submitted) -> None:
+        raw = (event.value or "").strip()
+        if raw:
+            path = Path(raw).expanduser()
+            if not path.is_absolute():
+                path = self.current_dir / path
+            if path.is_file() and path.suffix.lower() in self.ALLOWED_EXTENSIONS:
+                self._nav_guard_until = time.monotonic() + 0.2
+                self.dismiss(str(path.absolute()))
+                return
+            if path.is_dir():
+                self._navigate(path)
+                return
+        super().on_input_submitted(event)
+
+    def _choose(self) -> None:
+        if time.monotonic() < getattr(self, "_nav_guard_until", 0.0):
+            return
+        if not self._visible:
+            self.dismiss(None)
+            return
+        options = self.query_one("#list-options", OptionList)
+        index = options.highlighted or 0
+        index = max(0, min(index, len(self._visible) - 1))
+        selected = str(self._visible[index].get("id") or "")
+        if selected.startswith("dir:"):
+            self._navigate(Path(selected[4:]))
+            return
+        if selected.startswith("file:"):
+            self.dismiss(selected[5:])
+            return
         self.dismiss(None)
 
 
@@ -382,7 +566,7 @@ Config: `{self.config_path}`
 python3 -m aacode init
 ```
 
-Choose a provider/model and paste the API key. Then start the TUI again.
+Choose a provider and paste the API key. Inside the TUI you can also run /connect.
 
 ### B. Edit the config file
 
@@ -395,27 +579,25 @@ Config file:
 Minimal example:
 
 ```yaml
+config_version: 3
 model:
   default_model: deepseek
-  models:
+  providers:
     deepseek:
-      name: deepseek-chat
-      base_url: https://api.deepseek.com/v1
-      gateway: openai
       api_key: sk-your-key
 ```
+
+The provider catalog supplies the Base URL, gateway, and default model.
 
 After saving, run `/reload` inside the TUI.
 
 ### C. Environment variables
 
 ```bash
-export LLM_API_KEY=sk-your-key
-export LLM_API_URL=https://api.deepseek.com/v1
-export LLM_MODEL_NAME=deepseek-chat
+export DEEPSEEK_API_KEY=sk-your-key
 ```
 
-Then restart AACode.
+Then start AACode; provider environment keys are detected automatically.
 
 ### Still getting 401?
 
@@ -433,47 +615,58 @@ Remove or update `LLM_API_KEY` there, then run `/reload` or restart.
 
 
 class SetupFormScreen(ModalScreen[None]):
-    """Direct LLM configuration form used by /setup and auth failures."""
+    """Provider-first setup form used by /setup and auth failures."""
 
     BINDINGS = [Binding("escape", "close", "Close", show=False)]
 
-    def __init__(self, config_path: str, project: Path, reason: str = "") -> None:
+    def __init__(self, config_path: str, project: Path, reason: str = "", provider_id: str = "") -> None:
         super().__init__()
         self.add_class("modal-screen")
         self.config_path = config_path
         self.project = project
         self.reason = reason
+        self.default_provider = provider_id or "deepseek"
+        self.default_base = ""
+        self.default_env = "DEEPSEEK_API_KEY"
         try:
-            from aacode.config import settings
-            self.default_name = str(settings.model.name or "deepseek-chat")
-            self.default_base = str(settings.model.base_url or "https://api.deepseek.com/v1")
-            self.default_gateway = str(settings.model.gateway or "openai")
+            from aacode.config import settings, load_provider_catalog
+            providers = load_provider_catalog()
+            if not provider_id:
+                default_key = str(settings.model.default_model or "")
+                entry = settings.model.models.get(default_key) if isinstance(settings.model.models, dict) else None
+                if isinstance(entry, dict) and entry.get("provider") in providers:
+                    self.default_provider = str(entry["provider"])
+            pconf = providers.get(self.default_provider) or {}
+            self.default_base = str(pconf.get("base_url") or "")
+            self.default_env = str(pconf.get("env_key") or "")
         except Exception:
-            self.default_name = "deepseek-chat"
-            self.default_base = "https://api.deepseek.com/v1"
-            self.default_gateway = "openai"
+            pass
 
     def compose(self) -> ComposeResult:
         with Vertical(classes="modal-panel setup-panel"):
-            yield Static("LLM setup  ·  fill in a provider", classes="modal-title")
+            yield Static("Provider setup  ·  paste an API key", classes="modal-title")
             yield Static(self.reason, id="setup-note", classes="setup-note")
-            yield Static("Model name", classes="setup-label")
-            yield Input(value=self.default_name, id="setup-name", placeholder="deepseek-chat")
-            yield Static("Base URL", classes="setup-label")
-            yield Input(value=self.default_base, id="setup-base", placeholder="https://api.deepseek.com/v1")
-            yield Static("Gateway (openai / anthropic)", classes="setup-label")
-            yield Input(value=self.default_gateway, id="setup-gateway", placeholder="openai")
+            yield Static("Provider ID", classes="setup-label")
+            yield Input(value=self.default_provider, id="setup-provider", placeholder="deepseek")
+            yield Static("Common: deepseek, anthropic, openai, google, openrouter, moonshot, minimax, zhipu, alibaba, xai, groq, mistral, siliconflow, togetherai, fireworks-ai, deepinfra, novita-ai, cohere, openai-compatible, anthropic-compatible", classes="modal-hint")
             yield Static("API Key", classes="setup-label")
             yield Input(password=True, id="setup-key", placeholder="sk-...")
+            yield Static("Base URL (compatible providers only; optional)", classes="setup-label")
+            yield Input(value=self.default_base, id="setup-base", placeholder="https://api.deepseek.com/v1")
+            yield Static("Model ID (optional; default uses provider catalog)", classes="setup-label")
+            yield Input(id="setup-model", placeholder="leave empty for provider default")
             yield Static("Config file", classes="setup-label")
             yield Static(self.config_path, classes="setup-path")
             with Horizontal(classes="setup-actions"):
                 yield Button("Save", id="setup-save", variant="primary")
                 yield Button("Cancel", id="setup-cancel")
-            yield Static("Esc close · aacode init is still available from the shell", classes="modal-hint")
+            yield Static("Esc close · built-in providers only need Provider ID + API Key", classes="modal-hint")
 
     async def on_mount(self) -> None:
-        self.query_one("#setup-name", Input).focus()
+        if self.default_provider and self.default_base:
+            self.query_one("#setup-key", Input).focus()
+        else:
+            self.query_one("#setup-provider", Input).focus()
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == "setup-cancel":
@@ -481,22 +674,19 @@ class SetupFormScreen(ModalScreen[None]):
             return
         if event.button.id != "setup-save":
             return
-        name = self.query_one("#setup-name", Input).value.strip()
+        provider = self.query_one("#setup-provider", Input).value.strip().lower() or "deepseek"
         base_url = self.query_one("#setup-base", Input).value.strip()
-        gateway = self.query_one("#setup-gateway", Input).value.strip().lower()
         api_key = self.query_one("#setup-key", Input).value.strip()
-        if not name or not base_url or not api_key:
-            self.query_one("#setup-note", Static).update("Model name, Base URL, and API Key are required.")
-            return
-        if gateway not in ("openai", "anthropic"):
-            self.query_one("#setup-note", Static).update("Gateway must be 'openai' or 'anthropic'.")
-            return
+        model_id = self.query_one("#setup-model", Input).value.strip()
         try:
-            self.app.save_llm_config(name, base_url, gateway, api_key)  # type: ignore[attr-defined]
+            result = self.app.save_provider_config(  # type: ignore[attr-defined]
+                provider, api_key=api_key, base_url=base_url, model_id=model_id
+            )
         except Exception as exc:
             self.query_one("#setup-note", Static).update(f"Could not save: {exc}")
             return
-        self.app.notify("LLM configured", timeout=2)  # type: ignore[attr-defined]
+        default = result.get("default_model") or provider
+        self.app.notify(f"Connected {provider} · {default}", timeout=2)  # type: ignore[attr-defined]
         self.dismiss(None)
 
     def action_close(self) -> None:
@@ -568,6 +758,12 @@ class TuiApp(App[None]):
         self.workdir = self.project
         self.session_id = session
         self.model = model
+        self.subagents: Dict[str, Dict[str, Any]] = {}
+        self.pending_attachments: List[Dict[str, str]] = []
+        self._attach_menu_visible = False
+        self._attach_matches: List[Dict[str, str]] = []
+        self._media_files_cache: Optional[List[Dict[str, str]]] = None
+        self._media_dirs_cache: Optional[List[str]] = None
         self.worker = Worker(self.project, self.workdir)
         self.usage: Dict[str, Any] = {}
         self.context_tokens = 0
@@ -614,6 +810,8 @@ class TuiApp(App[None]):
         yield VerticalScroll(id="transcript")
         with Vertical(id="footer"):
             yield OptionList(id="slash-menu")
+            yield OptionList(id="attach-menu")
+            yield Static("", id="attach-chips")
             yield Composer(id="prompt", placeholder=" Ask AACode…")
             with Horizontal(id="statusline"):
                 yield Static("", id="status-left")
@@ -633,7 +831,7 @@ class TuiApp(App[None]):
         ]
         if not self._has_api_key():
             splash_children.append(
-                Static(Text("⚠ No LLM API key configured · type /setup for help", style="bold #d29922"), classes="warning")
+                Static(Text("⚠ No provider connected · run /connect or /setup to add a key", style="bold #d29922"), classes="warning")
             )
         splash_children.extend([
             Static(Text("Try one of these:", style="bold #8b949e"), classes="section"),
@@ -647,6 +845,10 @@ class TuiApp(App[None]):
         menu = self.query_one("#slash-menu", OptionList)
         menu.display = False
         menu.can_focus = False
+        attach_menu = self.query_one("#attach-menu", OptionList)
+        attach_menu.display = False
+        attach_menu.can_focus = False
+        self.query_one("#attach-chips", Static).display = False
         self.query_one("#prompt", Composer).focus()
         self._event_task = asyncio.create_task(self._event_loop())
         self.set_interval(0.08, self._tick)
@@ -695,6 +897,12 @@ class TuiApp(App[None]):
             )
             if self.cost is not None:
                 parts.append(format_cost(self.cost, self.currency))
+        if self.subagents:
+            running = sum(1 for t in self.subagents.values() if t.get("status") in ("pending", "running"))
+            done = sum(1 for t in self.subagents.values() if t.get("status") == "completed")
+            parts.append(f"sub {running}● {done}✓")
+        if self.pending_attachments:
+            parts.append(f"attach {len(self.pending_attachments)}")
         return " · ".join(parts)
 
     def _refresh_status(self) -> None:
@@ -1000,6 +1208,22 @@ class TuiApp(App[None]):
             await self._add_notice(
                 f"Spilled {event.get('tool')} output ({event.get('original_chars', 0)} chars) to {event.get('path')}"
             )
+        elif kind == "subagent_event":
+            task = event.get("task") or {}
+            if isinstance(task, dict) and task.get("task_id"):
+                tid = str(task["task_id"])
+                self.subagents[tid] = task
+                self._refresh_status()
+                ev = event.get("event")
+                agent = task.get("agent_type") or "subagent"
+                if ev == "started":
+                    await self._add_notice(f"· Subagent started: {agent} · {tid}")
+                elif ev == "completed":
+                    await self._add_notice(f"· Subagent completed: {agent} · {tid}")
+                elif ev == "failed":
+                    await self._add_notice(f"· Subagent failed: {agent} · {tid}")
+                elif ev == "cancelled":
+                    await self._add_notice(f"· Subagent cancelled: {agent} · {tid}")
         elif kind == "task_start":
             self._set_running(True)
             if event.get("session_id"):
@@ -1078,6 +1302,39 @@ class TuiApp(App[None]):
         except Exception:
             return bool(os.getenv("LLM_API_KEY") or os.getenv("OPENAI_API_KEY"))
 
+    def save_provider_config(
+        self,
+        provider_id: str,
+        api_key: str = "",
+        base_url: str = "",
+        model_id: str = "",
+        env_key: str = "",
+    ) -> Dict[str, Any]:
+        """Persist a provider-first connection and select its default model."""
+        from aacode.config import settings, save_provider_connection
+
+        path = Path(getattr(settings, "config_path", "") or "").expanduser()
+        if not path:
+            import platformdirs
+            path = Path(platformdirs.user_config_dir("com.aacode", roaming=True)) / "aacode_config.yaml"
+        result = save_provider_connection(
+            path,
+            provider_id,
+            api_key=api_key,
+            base_url=base_url,
+            env_key=env_key,
+            model_id=model_id,
+        )
+        try:
+            settings.load_config()
+            settings._load_packaged_catalogs()
+        except Exception:
+            pass
+        self.model = str(result.get("model_name") or result.get("default_model") or self.model or "")
+        self._refresh_header()
+        self._refresh_status()
+        return result
+
     def save_llm_config(self, name: str, base_url: str, gateway: str, api_key: str) -> str:
         """Persist one model route to the YAML config and reload it."""
         from aacode.config import settings
@@ -1132,6 +1389,224 @@ class TuiApp(App[None]):
         self.push_screen(SetupFormScreen(config_path, self.project, reason=reason))
 
     # ── slash menu ───────────────────────────────────────────────
+    @property
+    def attach_menu_visible(self) -> bool:
+        return getattr(self, "_attach_menu_visible", False)
+
+    def _media_file_index(self) -> List[Dict[str, str]]:
+        if self._media_files_cache is not None:
+            return self._media_files_cache
+        allowed = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".mp4", ".mov", ".webm", ".mkv", ".avi",
+                   ".mp3", ".wav", ".m4a", ".ogg", ".pdf"}
+        kind_map = {".png": "image", ".jpg": "image", ".jpeg": "image", ".gif": "image", ".webp": "image", ".bmp": "image",
+                    ".mp4": "video", ".mov": "video", ".webm": "video", ".mkv": "video", ".avi": "video",
+                    ".mp3": "audio", ".wav": "audio", ".m4a": "audio", ".ogg": "audio", ".pdf": "pdf"}
+        ignored = {".git", "node_modules", ".venv", "venv", "__pycache__", ".aacode", "dist", "build"}
+        rows: List[Dict[str, str]] = []
+        try:
+            for path in sorted(self.project.rglob("*")):
+                if not path.is_file():
+                    continue
+                ext = path.suffix.lower()
+                if ext not in allowed:
+                    continue
+                parts = path.relative_to(self.project).parts
+                if any(part in ignored for part in parts):
+                    continue
+                try:
+                    rel = str(path.relative_to(self.project))
+                except ValueError:
+                    rel = str(path)
+                rows.append({"rel": rel, "abs": str(path.resolve()), "kind": kind_map[ext], "name": path.name})
+                if len(rows) >= 5000:
+                    break
+        except Exception:
+            rows = []
+        self._media_files_cache = rows
+        return rows
+
+    def _project_dirs_index(self) -> List[str]:
+        if self._media_dirs_cache is not None:
+            return self._media_dirs_cache
+        ignored = {".git", "node_modules", ".venv", "venv", "__pycache__", ".aacode", "dist", "build"}
+        dirs: List[str] = []
+        try:
+            for path in sorted(self.project.rglob("*")):
+                if not path.is_dir():
+                    continue
+                parts = path.relative_to(self.project).parts
+                if any(part in ignored for part in parts):
+                    continue
+                try:
+                    rel = str(path.relative_to(self.project))
+                except ValueError:
+                    continue
+                dirs.append(rel)
+                if len(dirs) >= 2000:
+                    break
+        except Exception:
+            dirs = []
+        self._media_dirs_cache = dirs
+        return dirs
+
+    def _attach_menu(self) -> OptionList:
+        return self.query_one("#attach-menu", OptionList)
+
+    def hide_attach_menu(self) -> None:
+        self._attach_menu_visible = False
+        self._attach_matches = []
+        try:
+            menu = self._attach_menu()
+            menu.display = False
+            menu.clear_options()
+        except Exception:
+            pass
+
+    def _media_dir_entries(self, dir_path: Path, prefix: str = "") -> List[Dict[str, str]]:
+        kind_map = {".png": "image", ".jpg": "image", ".jpeg": "image", ".gif": "image", ".webp": "image", ".bmp": "image",
+                    ".mp4": "video", ".mov": "video", ".webm": "video", ".mkv": "video", ".avi": "video",
+                    ".mp3": "audio", ".wav": "audio", ".m4a": "audio", ".ogg": "audio", ".pdf": "pdf"}
+        matches: List[Dict[str, str]] = []
+        try:
+            entries = sorted(dir_path.iterdir(), key=lambda p: (not p.is_dir(), p.name.lower()))
+        except Exception:
+            return []
+        query_lower = prefix.lower()
+        for path in entries:
+            if query_lower and query_lower not in path.name.lower():
+                continue
+            try:
+                rel = os.path.relpath(path, self.project)
+            except Exception:
+                rel = str(path)
+            if path.is_dir():
+                matches.append({"kind": "dir", "rel": rel, "name": path.name + "/", "abs": str(path.resolve())})
+            elif path.is_file() and path.suffix.lower() in kind_map:
+                try:
+                    size = f" · {path.stat().st_size} bytes"
+                except OSError:
+                    size = ""
+                matches.append({"kind": kind_map[path.suffix.lower()], "rel": rel, "name": path.name, "abs": str(path.resolve()), "size": size})
+            if len(matches) >= 500:
+                break
+        return matches
+
+    def update_attach_menu(self, text: str) -> None:
+        import re
+        if not self.is_mounted:
+            return
+        if not text or text.startswith("/"):
+            self.hide_attach_menu()
+            return
+        match = re.search(r"(?:(?<=\s)|^)@([^\n@]*)$", text)
+        if not match:
+            self.hide_attach_menu()
+            return
+        query = match.group(1)
+        query_lower = query.lower()
+        matches: List[Dict[str, str]] = []
+        if not query or query.endswith("/") or "/" in query:
+            prefix = ""
+            if query.endswith("/"):
+                dir_rel = query.rstrip("/")
+                dir_path = self.project / dir_rel if dir_rel else self.project
+            else:
+                # @dir/prefix: browse dir and filter its children by prefix.
+                parent_rel, _slash, prefix = query.rpartition("/")
+                dir_path = self.project / parent_rel if parent_rel else self.project
+            if dir_path.is_dir():
+                parent_path = dir_path.parent
+                parent_rel = os.path.relpath(parent_path, self.project)
+                if parent_rel == ".":
+                    parent_rel = ""
+                matches = [{
+                    "kind": "dir", "rel": parent_rel, "name": "../", "abs": str(parent_path.resolve()), "parent": "1",
+                }]
+                matches.extend(self._media_dir_entries(dir_path, prefix))
+        if not matches:
+            # Simple query: search project media recursively (including hidden dirs).
+            rows = self._media_file_index()
+            dirs = self._project_dirs_index()
+            dir_matches = [d for d in dirs if query_lower in d.lower()][:20]
+            file_matches = [row for row in rows if query_lower in (row["name"] + " " + row["rel"]).lower()][:20]
+            matches = [
+                {"kind": "dir", "rel": d, "name": d.rsplit("/", 1)[-1] + "/", "abs": ""}
+                for d in dir_matches
+            ] + file_matches
+        if not matches:
+            self.hide_attach_menu()
+            return
+        menu = self._attach_menu()
+        menu.clear_options()
+        for index, row in enumerate(matches):
+            if row.get("kind") == "dir":
+                label = Text.assemble(("▸ ", "#4c8dff"), (row["name"], "bold #e6edf3"))
+            else:
+                label = Text.assemble((f"[{row['kind']}] ", "#4c8dff"), (row["name"], "bold #e6edf3"))
+            desc = row["rel"] + (row.get("size") or "")
+            menu.add_option(Option(Text.assemble(label, "  ", (desc, "#8b949e")), id=str(index)))
+        menu.highlighted = 0
+        menu.display = True
+        self._attach_menu_visible = True
+        self._attach_matches = matches
+
+    def move_attach_menu(self, delta: int) -> None:
+        if not self._attach_menu_visible:
+            return
+        menu = self._attach_menu()
+        count = menu.option_count
+        if count:
+            menu.highlighted = max(0, min(count - 1, (menu.highlighted or 0) + delta))
+
+    async def complete_attach_menu(self) -> None:
+        if not self._attach_matches:
+            self.hide_attach_menu()
+            return
+        menu = self._attach_menu()
+        index = max(0, min(menu.highlighted or 0, len(self._attach_matches) - 1))
+        row = self._attach_matches[index]
+        prompt = self.query_one("#prompt", Composer)
+        text = prompt.text
+        import re
+        if row.get("kind") == "dir":
+            replacement = "@" + (row["rel"].rstrip("/") + "/" if row["rel"] else "")
+            new_text = re.sub(r"(?:(?<=\s)|^)@[^\n@]*$", replacement, text)
+            prompt.text = new_text
+            lines = new_text.splitlines() or [""]
+            try:
+                prompt.move_cursor((len(lines) - 1, len(lines[-1])))
+            except Exception:
+                pass
+            self.update_attach_menu(new_text)
+            prompt.focus()
+            return
+        new_text = re.sub(r"(?:(?<=\s)|^)@[^\n@]*$", "", text).rstrip()
+        self.hide_attach_menu()
+        prompt.text = new_text
+        lines = new_text.splitlines() or [""]
+        try:
+            prompt.move_cursor((len(lines) - 1, len(lines[-1])))
+        except Exception:
+            pass
+        await self._attach_path(row["rel"])
+        prompt.focus()
+
+    def _refresh_attach_chips(self) -> None:
+        try:
+            widget = self.query_one("#attach-chips", Static)
+        except Exception:
+            return
+        if not self.pending_attachments:
+            widget.display = False
+            widget.update("")
+            return
+        parts = []
+        for i, item in enumerate(self.pending_attachments, 1):
+            parts.append(f"{i}. [{item.get('kind')}] {Path(item.get('path', '')).name}")
+        widget.display = True
+        widget.update(Text("  ".join(parts) + "  · /detach N or /attach clear", style="#8b949e"))
+        self._refresh_status()
+
     @property
     def slash_menu_visible(self) -> bool:
         return self._slash_visible
@@ -1202,7 +1677,7 @@ class TuiApp(App[None]):
     async def submit_prompt(self) -> None:
         prompt = self.query_one("#prompt", Composer)
         text = prompt.text.strip()
-        if not text:
+        if not text and not self.pending_attachments:
             return
         prompt.text = ""
         if text.startswith("/"):
@@ -1218,12 +1693,22 @@ class TuiApp(App[None]):
             self.action_setup("No API key is configured for the selected model.")
             prompt.focus()
             return
-        self.history.append(text)
+        display_text = text or "Analyze the attached media."
+        attachments = list(self.pending_attachments)
+        task_text = display_text
+        if attachments:
+            task_text = display_text + "\n" + "\n".join(item["marker"] for item in attachments)
+            display_text = display_text + "\n" + "\n".join(
+                f"[Attached {item['kind']}: {item['path']}]" for item in attachments
+            )
+            self.pending_attachments = []
+            self._refresh_attach_chips()
+        self.history.append(task_text)
         self.history_index = -1
-        await self._add_user(text)
+        await self._add_user(display_text)
         self._started = time.monotonic()
         self._set_running(True)
-        self.worker.start(text, self.session_id, self.model)
+        self.worker.start(task_text, self.session_id, self.model)
         prompt.focus()
 
     async def _run_command(self, text: str) -> None:
@@ -1247,6 +1732,21 @@ class TuiApp(App[None]):
                 await self._add_notice(f"Next task will resume session {self.session_id}.")
             else:
                 self.action_sessions()
+        elif cmd == "/attach":
+            await self.action_attach(parts[1:])
+        elif cmd == "/capabilities":
+            await self.action_capabilities(parts[1:])
+        elif cmd in ("/subagents", "/tasks"):
+            if len(parts) > 1 and parts[1] == "cancel" and len(parts) > 2:
+                self.cancel_subagent_task(parts[2])
+            elif len(parts) > 1 and parts[1] == "dismiss" and len(parts) > 2:
+                self.dismiss_subagent_task(parts[2])
+            else:
+                self.action_subagents()
+        elif cmd == "/connect":
+            self.action_connect_provider()
+        elif cmd == "/providers":
+            self.action_providers()
         elif cmd in ("/model", "/models"):
             if len(parts) > 1:
                 self.model = parts[1]
@@ -1273,7 +1773,14 @@ class TuiApp(App[None]):
             await self._toggle_tool_visibility()
         elif cmd == "/thinking":
             await self.action_toggle_thinking()
+        elif cmd == "/detach":
+            if parts[1:]:
+                await self._detach_attachment(parts[1])
+            else:
+                await self._add_notice("Usage: /detach <number|name>")
         elif cmd == "/clear":
+            self.pending_attachments = []
+            self._refresh_attach_chips()
             await self.action_clear()
         elif cmd == "/compact":
             await self.action_compact()
@@ -1300,6 +1807,8 @@ class TuiApp(App[None]):
             {"label": "Ctrl+Q", "desc": "Quit the TUI", "id": ""},
             {"label": "/help /usage /sessions /model", "desc": "Slash commands", "id": ""},
             {"label": "/settings /reload /compact /tools /thinking", "desc": "More slash commands", "id": ""},
+            {"label": "@", "desc": "Search project media files inline", "id": ""},
+            {"label": "/attach <path>", "desc": "Attach media directly; /attach browse for directory picker", "id": ""},
             {"label": "/setup /clear /cancel /exit", "desc": "Setup and session controls", "id": ""},
         ]
         self.push_screen(HelpScreen("Help  ·  keyboard & commands", items, hint="Esc / Enter to close", filterable=False))
@@ -1343,20 +1852,270 @@ class TuiApp(App[None]):
             self._refresh_header()
             await self._add_notice(f"Next task will resume session {chosen}.")
 
-    def action_models(self) -> None:
+    def _subagent_items(self) -> List[Dict[str, str]]:
+        items: List[Dict[str, str]] = []
+        for tid, task in self.subagents.items():
+            status = str(task.get("status") or "pending")
+            icon = {"completed": "✓", "failed": "✗", "cancelled": "×", "running": "●", "pending": "○"}.get(status, "·")
+            agent = str(task.get("agent_type") or "subagent")
+            desc = str(task.get("description") or "")
+            meta = []
+            if task.get("iterations") is not None:
+                meta.append(f"{task.get('iterations')} iters")
+            if task.get("tokens"):
+                meta.append(f"{format_tokens(int(task.get('tokens') or 0))} tokens")
+            summary = str(task.get("summary") or task.get("error") or "").replace("\n", " ")[:160]
+            line = " · ".join(meta + ([summary] if summary else []))
+            items.append({
+                "id": tid,
+                "label": f"{icon} {status} · {agent} · {desc[:80]}",
+                "desc": f"{tid} · {line}",
+            })
+        if not items:
+            items = [{"id": "", "label": "No subagents yet", "desc": "Background subagents will appear here."}]
+        return items
+
+    async def action_attach(self, args: List[str], path: Optional[str] = None) -> None:
+        from aacode.utils.media_content import make_marker
+        path = (path or " ".join(args)).strip()
+        if not path:
+            await self._add_notice("Type @ to search project media, or /attach <path>. Use /attach browse for a directory picker.")
+            return
+        if path == "browse":
+            await self._open_attachment_picker()
+            return
+        if path == "clear":
+            self.pending_attachments = []
+            self._refresh_attach_chips()
+            await self._add_notice("Cleared pending attachments.")
+            return
+        await self._attach_path(path)
+
+    async def _open_attachment_picker(self, start_dir: Optional[Path] = None) -> None:
+        target = Path(start_dir) if start_dir else self.project
+        if not target.is_dir():
+            target = Path.cwd()
+        self.push_screen(AttachmentPickerScreen(target), self._attachment_chosen)
+
+    async def _attachment_chosen(self, chosen: Optional[str]) -> None:
+        if chosen:
+            await self._attach_path(chosen)
+
+    async def _attach_path(self, path: str) -> None:
+        from aacode.utils.media_content import make_marker
+        raw = Path(path).expanduser()
+        full = raw if raw.is_absolute() else self.project / raw
+        if not full.is_file():
+            await self._add_notice(f"Attachment not found: {path}")
+            return
+        kind = {".png": "image", ".jpg": "image", ".jpeg": "image", ".gif": "image", ".webp": "image", ".bmp": "image",
+                ".mp4": "video", ".mov": "video", ".webm": "video", ".mkv": "video", ".avi": "video",
+                ".mp3": "audio", ".wav": "audio", ".m4a": "audio", ".ogg": "audio",
+                ".pdf": "pdf"}.get(full.suffix.lower())
+        if not kind:
+            await self._add_notice(f"Unsupported attachment type: {full.suffix}")
+            return
+        try:
+            marker = make_marker(kind, path)
+        except ValueError as exc:
+            await self._add_notice(str(exc))
+            return
+        self.pending_attachments.append({"kind": kind, "path": str(path), "marker": marker})
+        self._refresh_attach_chips()
+        prompt = self.query_one("#prompt", Composer)
+        prompt.focus()
+        await self._add_notice(f"Attached {kind}: {path} ({len(self.pending_attachments)} ready)")
+        self._refresh_status()
+
+    async def _detach_attachment(self, arg: str) -> None:
+        if not self.pending_attachments:
+            await self._add_notice("No pending attachments.")
+            return
+        try:
+            index = int(arg) - 1
+            if 0 <= index < len(self.pending_attachments):
+                removed = self.pending_attachments.pop(index)
+                self._refresh_attach_chips()
+                await self._add_notice(f"Detached {removed.get('kind')}: {removed.get('path')}")
+                return
+        except ValueError:
+            pass
+        keep = [item for item in self.pending_attachments if Path(item.get("path", "")).name != arg]
+        if len(keep) == len(self.pending_attachments):
+            await self._add_notice(f"No attachment named: {arg}")
+            return
+        self.pending_attachments = keep
+        self._refresh_attach_chips()
+        await self._add_notice(f"Detached: {arg}")
+
+    async def action_capabilities(self, args: List[str]) -> None:
+        from aacode.config import iter_available_models, settings, set_model_capabilities
+        if not args:
+            items = []
+            for key, entry, _provider in iter_available_models(settings):
+                caps = [name for name in ("multimodal", "video", "audio", "pdf") if entry.get(name)]
+                items.append({
+                    "id": key,
+                    "label": f"{entry.get('display_name') or entry.get('name') or key}",
+                    "desc": f"{key} · caps={','.join(caps) or '-'} · source={entry.get('multimodal_source') or 'unknown'}",
+                })
+            if not items:
+                await self._add_notice("No models available. Connect a provider first.")
+                return
+            await self._add_notice("Use /capabilities <model-key> <image|video|audio|pdf> on|off to edit.")
+            self.push_screen(ListScreen("Model capabilities", items, filter_placeholder="Filter models…"), self._capability_chosen)
+            return
+        if len(args) < 3 or args[1] not in ("image", "video", "audio", "pdf") or args[2] not in ("on", "off"):
+            await self._add_notice("Usage: /capabilities <model-key> <image|video|audio|pdf> on|off")
+            return
+        model_key, capability, value = args[0], args[1], args[2] == "on"
+        path = getattr(settings, "config_path", None)
+        if not path:
+            import platformdirs
+            path = Path(platformdirs.user_config_dir("com.aacode", roaming=True)) / "aacode_config.yaml"
+        try:
+            set_model_capabilities(path, model_key, **{capability: value})
+            settings.load_config()
+            settings._load_packaged_catalogs()
+            await self._add_notice(f"Updated capability {capability}={value} for {model_key} (source=user)")
+        except Exception as exc:
+            await self._add_notice(f"Capability update failed: {exc}")
+
+    async def _capability_chosen(self, chosen: Optional[str]) -> None:
+        if chosen:
+            await self._add_notice(f"{chosen} · /capabilities {chosen} image|video|audio|pdf on|off")
+
+    def action_subagents(self) -> None:
+        self.push_screen(SubagentsScreen(self._subagent_items()), self._subagent_chosen)
+
+    async def _subagent_chosen(self, chosen: Optional[str]) -> None:
+        if not chosen:
+            return
+        task = self.subagents.get(chosen) or {}
+        lines = [
+            f"task: {chosen}",
+            f"status: {task.get('status')}",
+            f"agent: {task.get('agent_type')}",
+            f"description: {task.get('description')}",
+        ]
+        if task.get("summary"):
+            lines.append(f"summary: {task.get('summary')}")
+        if task.get("changed_files"):
+            lines.append(f"changed_files: {', '.join(task.get('changed_files') or [])}")
+        if task.get("error"):
+            lines.append(f"error: {task.get('error')}")
+        if task.get("child_session_id"):
+            lines.append(f"session: {task.get('child_session_id')}")
+        await self._add_notice(" · ".join(lines))
+
+    def cancel_subagent_task(self, task_id: str) -> None:
+        task = self.subagents.get(str(task_id)) or {}
+        if task.get("background") is False:
+            try:
+                asyncio.get_running_loop().create_task(
+                    self._add_notice(f"Cannot cancel synchronous subagent: {task_id}")
+                )
+            except RuntimeError:
+                pass
+            return
+        path = self.project / ".aacode" / "subagents" / "cancel" / str(task_id)
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("cancel", encoding="utf-8")
+            try:
+                asyncio.get_running_loop().create_task(self._add_notice(f"Cancel requested: {task_id}"))
+            except RuntimeError:
+                pass
+        except Exception as exc:
+            try:
+                asyncio.get_running_loop().create_task(self._add_notice(f"Cancel failed: {exc}"))
+            except RuntimeError:
+                pass
+
+    def dismiss_subagent_task(self, task_id: str) -> None:
+        self.subagents.pop(str(task_id), None)
+        self._refresh_status()
+
+    def action_connect_provider(self) -> None:
+        from aacode.config import load_provider_catalog, popular_provider_entries, settings
+        catalog = load_provider_catalog()
+        connected = {
+            pid for pid, cfg in (settings.model.providers or {}).items()
+            if isinstance(cfg, dict) and (cfg.get("api_key") or (cfg.get("env_key") and os.getenv(str(cfg.get("env_key")))))
+        }
+        items: List[Dict[str, str]] = []
+        for pid, label in popular_provider_entries(20):
+            cfg = catalog.get(pid) or {}
+            state = "connected" if pid in connected else "not connected"
+            items.append({
+                "id": pid,
+                "label": f"{label} ({pid})",
+                "desc": f"{state}  ·  {cfg.get('type') or ''}  ·  {cfg.get('base_url') or 'custom base URL'}",
+            })
+        self.push_screen(
+            ListScreen("Connect Provider  ·  select a provider", items, filter_placeholder="Filter providers…"),
+            self._connect_provider_chosen,
+        )
+
+    async def _connect_provider_chosen(self, chosen: Optional[str]) -> None:
+        if not chosen:
+            return
+        try:
+            from aacode.config import settings
+            config_path = str(getattr(settings, "config_path", "") or "~/.config/com.aacode/aacode_config.yaml")
+        except Exception:
+            config_path = "~/.config/com.aacode/aacode_config.yaml"
+        self.push_screen(SetupFormScreen(config_path, self.project, provider_id=chosen))
+
+    def action_providers(self) -> None:
         items: List[Dict[str, str]] = []
         try:
             from aacode.config import settings
-            models = settings.model.models or {}
-            for key, entry in models.items():
-                if not isinstance(entry, dict):
+            providers = settings.model.providers or {}
+            for pid, cfg in providers.items():
+                if not isinstance(cfg, dict):
                     continue
-                name = str(entry.get("name") or key)
-                profile = settings.get_model_profile(name)
+                env_key = str(cfg.get("env_key") or "")
+                has_key = bool(cfg.get("api_key") or (env_key and __import__("os").getenv(env_key)))
+                if not has_key:
+                    continue
+                items.append({
+                    "id": pid,
+                    "label": f"{pid}  ·  {cfg.get('type') or 'openai_compatible'}",
+                    "desc": f"{cfg.get('base_url') or ''}  ·  key=configured",
+                })
+        except Exception as exc:
+            items.append({"id": "", "label": f"Providers unavailable: {exc}", "desc": ""})
+        if not items:
+            items = [{"id": "", "label": "No providers connected · run /connect or aacode init", "desc": ""}]
+        self.push_screen(ListScreen("Connected Providers  ·  /connect to add or change credentials", items, filter_placeholder="Filter providers…"))
+
+    def action_models(self) -> None:
+        items: List[Dict[str, str]] = []
+        try:
+            from aacode.config import iter_available_models, settings
+            rows = list(iter_available_models(settings))
+            # Prefer provider-backed models; hide legacy flat duplicates so an
+            # old per-model key/model cannot shadow the configured provider.
+            provider_rows = [row for row in rows if row[1].get("provider")]
+            if provider_rows:
+                rows = provider_rows
+            seen_provider_names: set = set()
+            for key, entry, _provider in rows:
+                model_id = str(entry.get("name") or key)
+                display = str(entry.get("display_name") or entry.get("displayName") or model_id)
+                provider = str(entry.get("provider") or "legacy")
+                signature = (provider, model_id)
+                if signature in seen_provider_names:
+                    continue
+                seen_provider_names.add(signature)
+                profile = settings.get_model_profile(key)
                 window = profile.get("context_window") or settings.context.max_context_length
                 output = profile.get("max_output_tokens") or ""
-                mark = "● " if name == self.model else ""
-                items.append({"id": name, "label": f"{mark}{name}", "desc": f"{key}  ·  window {window}  ·  output {output or 'default'}"})
+                mark = "● " if self.model in (key, model_id) else ""
+                label = f"{mark}{provider} · {display}"
+                desc = f"id={model_id}  ·  key={key}  ·  window {window}  ·  output {output or 'default'}"
+                items.append({"id": key, "label": label, "desc": desc})
         except Exception as exc:
             items.append({"id": "", "label": f"Model list unavailable: {exc}", "desc": ""})
         if self.model and not any(item.get("id") == self.model for item in items):
@@ -1608,7 +2367,7 @@ def run_tui(project: Optional[str] = None, session: str = "", model: str = "") -
     skip_llm_env: set[str] = set()
     try:
         from aacode.config import settings as _settings
-        if _settings.model.api_key:
+        if _settings.get_model_profile().get("api_key"):
             skip_llm_env = {"LLM_API_KEY", "LLM_API_URL", "LLM_MODEL_NAME", "LLM_GATEWAY"}
     except Exception:
         pass

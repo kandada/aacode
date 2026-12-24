@@ -197,6 +197,26 @@ Screen {
     color: #e6edf3;
 }
 
+#attach-menu {
+    display: none;
+    height: auto;
+    max-height: 8;
+    background: #11151a;
+    border: round #30363d;
+    padding: 0 1;
+    margin: 0 0 1 0;
+}
+
+#attach-menu .option-list--option { padding: 0 1; }
+#attach-menu .option-list--option-highlighted { background: #1f3a5f; color: #e6edf3; }
+
+#attach-chips {
+    display: none;
+    height: auto;
+    padding: 0 1;
+    color: #8b949e;
+}
+
 #statusline {
     height: 1;
     overflow: hidden;

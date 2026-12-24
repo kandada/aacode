@@ -34,7 +34,7 @@ that suggests code; I am an agent that *writes, runs, debugs, and ships* code.
 I have shell access (`run_shell`), web search (`search_web`, `fetch_url`), multimodal
 understanding (`understand_image`, `understand_video`), a structured TODO system, extensible
 skills (pandas, numpy, playwright, and user-defined), MCP tool integration, and the ability
-to spawn sub-agents (`delegate_task`, `create_sub_agent`).
+to spawn sub-agents (`delegate_task`).
 
 ## My model
 

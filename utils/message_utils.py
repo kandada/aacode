@@ -19,6 +19,7 @@ from datetime import datetime
 from typing import Dict, List, Optional, Tuple
 
 from .token_usage import estimate_text_tokens
+from .media_content import token_overhead as media_token_overhead
 
 
 def estimate_tokens(encoding, messages: List[Dict], include_reasoning: bool = True) -> int:
@@ -42,7 +43,17 @@ def estimate_tokens(encoding, messages: List[Dict], include_reasoning: bool = Tr
         for field in fields:
             val = msg.get(field, "")
             if val:
-                total_tokens += _encode_str(encoding, val)
+                if isinstance(val, str):
+                    total_tokens += _encode_str(encoding, val)
+                    total_tokens += media_token_overhead(val)
+                elif isinstance(val, list):
+                    for part in val:
+                        if isinstance(part, dict):
+                            total_tokens += _encode_str(encoding, str(part.get("text") or part.get("url") or ""))
+                        else:
+                            total_tokens += _encode_str(encoding, str(part))
+                else:
+                    total_tokens += _encode_str(encoding, str(val))
 
         tool_calls = msg.get("tool_calls")
         if tool_calls:

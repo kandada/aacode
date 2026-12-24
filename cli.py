@@ -128,68 +128,254 @@ def run_init_git_clone():
     init_project()
 
 
-def run_init_pip():
-    """pip 安装模式：引导用户配置，持久化到 com.aacode/aacode_config.yaml 与 .env"""
-    import platformdirs
-    print("🚀 AACode Initialization Wizard\n")
+def run_init_pip(argv=None):
+    """Provider-first initialization: choose a provider and paste an API key.
 
+    Built-in providers use the packaged catalog for endpoint/model defaults;
+    only compatible providers ask for a Base URL. The new flow writes compact
+    user YAML and does not create a legacy .env file.
+    """
+    import platformdirs
+    from aacode.config import load_provider_catalog, popular_provider_entries, save_provider_connection
+
+    parser = argparse.ArgumentParser(prog="aacode init")
+    parser.add_argument("--provider", default="")
+    parser.add_argument("--api-key-stdin", action="store_true", dest="api_key_stdin")
+    parser.add_argument("--api-key", default="")
+    parser.add_argument("--base-url", default="")
+    parser.add_argument("--model-id", default="")
+    parser.add_argument("--env-key", default="")
+    parser.add_argument("--refresh", action="store_true", help="Discover provider models after saving")
+    args = parser.parse_args(argv or [])
+
+    print("🚀 AACode Initialization Wizard\n")
     config_dir = Path(platformdirs.user_config_dir("com.aacode", roaming=True))
     config_dir.mkdir(parents=True, exist_ok=True)
-
     config_file = config_dir / "aacode_config.yaml"
     pkg_config = Path(__file__).parent / "aacode_config.yaml"
-
     if not config_file.exists() and pkg_config.exists():
         shutil.copy(pkg_config, config_file)
         print(style(t("cli.save_config", file=config_file), fg=GREEN))
 
-    print("\nSelect model:")
-    print("1. deepseek-chat (OpenAI gateway)")
-    print("2. kimi-k2.5 (OpenAI gateway, multimodal)")
-    print("3. MiniMax-M2.5 (Anthropic gateway, multimodal)")
-    print("4. Custom")
-    choice = input("Select (1/2/3/4): ").strip()
-
-    if choice in PRESET_MODELS:
-        model = dict(PRESET_MODELS[choice])
-    else:
-        name = input("Enter model name: ").strip()
-        while not name:
-            print("❌ Model name cannot be empty")
-            name = input("Enter model name: ").strip()
-        gateway = input("Enter gateway (openai/anthropic) [openai]: ").strip().lower() or "openai"
-        while gateway not in ("openai", "anthropic"):
-            print("❌ Gateway must be 'openai' or 'anthropic'")
-            gateway = input("Enter gateway (openai/anthropic) [openai]: ").strip().lower() or "openai"
-        base_url = input("Enter base_url: ").strip()
+    catalog = load_provider_catalog()
+    popular = popular_provider_entries(20)
+    recommended = [(str(i + 1), pid, label) for i, (pid, label) in enumerate(popular)]
+    provider_id = args.provider.strip().lower()
+    if not provider_id:
+        print("Select provider:")
+        for num, pid, label in recommended:
+            print(f"  {num:>2}. {label} ({pid})")
+        print("  Or type any provider id (see: aacode providers --all)")
+        choice = input("Provider (id or number) [deepseek]: ").strip()
+        if not choice:
+            provider_id = "deepseek"
+        elif choice.isdigit() and 1 <= int(choice) <= len(recommended):
+            provider_id = recommended[int(choice) - 1][1]
+        else:
+            provider_id = choice.lower()
+    if provider_id not in catalog:
+        similar = [pid for pid in catalog if provider_id in pid.lower() or pid.lower() in provider_id][:5]
+        print(f"❌ Unknown provider: {provider_id}")
+        if similar:
+            print("Close matches: " + ", ".join(similar))
+        return 2
+    provider = catalog.get(provider_id) or {}
+    special = provider_id in ("openai-compatible", "anthropic-compatible")
+    base_url = args.base_url.strip()
+    if special and not base_url:
+        base_url = input("Base URL: ").strip()
         while not base_url:
-            print("❌ base_url cannot be empty")
-            base_url = input("Enter base_url: ").strip()
-        model = {"key": "custom", "name": name, "gateway": gateway, "base_url": base_url}
+            print("❌ Base URL is required for compatible providers")
+            base_url = input("Base URL: ").strip()
 
-    print(f"\n✅ Selected model: {model['name']} ({model['gateway']}, {model['base_url']})")
+    api_key = args.api_key.strip()
+    if args.api_key_stdin:
+        api_key = sys.stdin.readline().strip()
+    if not api_key and not args.env_key:
+        env_name = str(provider.get("env_key") or "")
+        prompt = f"API Key (leave empty to use {env_name}): " if env_name else "API Key: "
+        api_key = input(prompt).strip()
+    model_id = args.model_id.strip()
+    if special and not model_id and not args.api_key_stdin:
+        model_id = input("Model ID (optional, can discover later): ").strip()
 
-    api_key = input("\nEnter API Key: ").strip()
-    while not api_key:
-        print("❌ API Key cannot be empty")
-        api_key = input("Enter API Key: ").strip()
+    try:
+        result = save_provider_connection(
+            config_file,
+            provider_id,
+            api_key=api_key,
+            base_url=base_url,
+            env_key=args.env_key.strip(),
+            model_id=model_id,
+        )
+    except ValueError as exc:
+        print(f"❌ {exc}")
+        return 2
 
-    _update_yaml_model(config_file, model, api_key)
-    print(style(t("cli.save_config", file=config_file), fg=GREEN))
-
-    env_file = config_dir / ".env"
-    _write_env(
-        env_file,
-        {
-            "LLM_API_KEY": api_key,
-            "LLM_API_URL": model["base_url"],
-            "LLM_MODEL_NAME": model["name"],
-            "LLM_GATEWAY": model["gateway"],
-        },
-    )
-    print(style(t("cli.save_env", file=env_file), fg=GREEN))
-
+    print(f"\n✅ Connected provider: {provider_id}")
+    if result.get("default_model"):
+        print(f"✅ Default model: {result['default_model']} ({result.get('model_name') or result['default_model']})")
+    else:
+        print("⚠ No default model yet. Add one with: aacode models --provider " + provider_id)
+    print(f"Config: {config_file}")
+    if args.refresh:
+        try:
+            from aacode.config import Settings
+            from aacode.utils.providers import discover_provider_models
+            settings = Settings(config_file=str(config_file))
+            pconf = (settings.model.providers or {}).get(provider_id) or {}
+            rows = discover_provider_models(pconf, provider_id=provider_id)
+            print(f"Discovered {len(rows)} models. Run 'aacode models' to list them.")
+        except Exception as exc:
+            print(f"⚠ Model discovery failed: {exc}")
+    else:
+        print(f"Tip: run 'aacode models --provider {provider_id} --refresh' to discover models.")
     print("\n✅ Initialization complete! Run 'aacode run' to start")
+    return 0
+
+def _effective_settings():
+    from aacode.config import Settings
+    return Settings()
+
+
+def run_providers(args):
+    """List provider templates and configured credentials (never prints keys)."""
+    import json
+    parser = argparse.ArgumentParser(prog="aacode providers")
+    parser.add_argument("--json", action="store_true", dest="as_json")
+    parser.add_argument("--all", action="store_true", dest="show_all", help="Include unconnected catalog providers")
+    parsed = parser.parse_args(args)
+    settings = _effective_settings()
+    providers = settings.model.providers if isinstance(settings.model.providers, dict) else {}
+    rows = []
+    for pid, cfg in providers.items():
+        if not isinstance(cfg, dict):
+            continue
+        key = cfg.get("api_key") or ""
+        env_key = cfg.get("env_key") or ""
+        has_key = bool(key or (env_key and os.getenv(env_key)))
+        if not parsed.show_all and not has_key:
+            continue
+        rows.append({
+            "id": pid,
+            "name": cfg.get("name") or pid,
+            "type": cfg.get("type") or cfg.get("gateway") or "openai_compatible",
+            "base_url": cfg.get("base_url") or "",
+            "has_key": has_key,
+            "env_key": env_key,
+        })
+    if parsed.as_json:
+        print(json.dumps(rows, ensure_ascii=False, indent=2))
+        return 0
+    if not rows:
+        print("No providers connected. Run 'aacode init' or 'aacode providers --all'.")
+        return 0
+    print("Providers:")
+    for row in rows:
+        key_state = "configured" if row["has_key"] else f"not set ({row['env_key'] or 'set api_key'})"
+        print(f"  {row['id']:12} {row['type']:18} {row['base_url']}  key={key_state}")
+    return 0
+
+
+def run_models(args):
+    """List models, optionally discovering candidates from a provider."""
+    import json
+    parser = argparse.ArgumentParser(prog="aacode models")
+    parser.add_argument("provider", nargs="?", help="provider id or model filter")
+    parser.add_argument("--provider", dest="provider_opt", default="")
+    parser.add_argument("--refresh", action="store_true")
+    parser.add_argument("--json", action="store_true", dest="as_json")
+    parsed = parser.parse_args(args)
+    provider_filter = parsed.provider_opt or parsed.provider or ""
+    settings = _effective_settings()
+
+    if parsed.refresh:
+        if not provider_filter:
+            print("Usage: aacode models --provider <provider-id> --refresh")
+            return 2
+        provider = (settings.model.providers or {}).get(provider_filter)
+        if not isinstance(provider, dict):
+            print(f"Unknown provider: {provider_filter}")
+            return 2
+        from aacode.utils.providers import ProviderDiscoveryError, discover_provider_models
+        try:
+            rows = discover_provider_models(provider, provider_id=provider_filter)
+        except ProviderDiscoveryError as exc:
+            print(f"Model discovery failed: {exc}")
+            return 1
+        if parsed.as_json:
+            print(json.dumps(rows, ensure_ascii=False, indent=2))
+        else:
+            print(f"Discovered {len(rows)} models from {provider_filter}:")
+            for row in rows:
+                ctx = row.get("context_window") or "?"
+                out = row.get("max_output_tokens") or "?"
+                print(f"  {row['id']}  (ctx {ctx}, out {out})")
+        return 0
+
+    from aacode.config import iter_available_models
+    rows = []
+    for key, entry, _provider in iter_available_models(settings):
+        if provider_filter and provider_filter not in {str(key), str(entry.get("name") or ""), str(entry.get("provider") or "")}:
+            continue
+        rows.append({
+            "key": key,
+            "name": entry.get("name") or key,
+            "provider": entry.get("provider") or "",
+            "gateway": entry.get("gateway") or "openai",
+            "context_window": entry.get("context_window"),
+            "max_output_tokens": entry.get("max_output_tokens"),
+        })
+    if parsed.as_json:
+        print(json.dumps(rows, ensure_ascii=False, indent=2))
+    else:
+        for row in rows:
+            print(f"{row['key']:32} {row['provider']:12} {row['name']}")
+    return 0
+
+
+def run_capabilities(args):
+    """List or update multimodal capability overrides for a model."""
+    parser = argparse.ArgumentParser(prog="aacode capabilities")
+    parser.add_argument("--model", default="", help="Model key to edit")
+    parser.add_argument("--image", choices=("on", "off"))
+    parser.add_argument("--video", choices=("on", "off"))
+    parser.add_argument("--audio", choices=("on", "off"))
+    parser.add_argument("--pdf", choices=("on", "off"))
+    parsed = parser.parse_args(args)
+    settings = _effective_settings()
+    if not parsed.model:
+        from aacode.config import iter_available_models
+        rows = []
+        for key, entry, _provider in iter_available_models(settings):
+            caps = [name for name in ("multimodal", "video", "audio", "pdf") if entry.get(name)]
+            rows.append((key, str(entry.get("name") or key), ",".join(caps) or "-", str(entry.get("multimodal_source") or "unknown")))
+        if not rows:
+            print("No models available. Connect a provider first.")
+            return 0
+        print(f"{'key':32} {'name':28} {'capabilities':24} source")
+        for row in rows:
+            print(f"{row[0]:32} {row[1]:28} {row[2]:24} {row[3]}")
+        return 0
+    updates = {}
+    for name, value in (("image", parsed.image), ("video", parsed.video), ("audio", parsed.audio), ("pdf", parsed.pdf)):
+        if value is not None:
+            updates[name] = value == "on"
+    if not updates:
+        print("Usage: aacode capabilities --model <key> [--image on|off] [--video on|off] [--audio on|off] [--pdf on|off]")
+        return 2
+    path = getattr(settings, "config_path", None)
+    if not path:
+        import platformdirs
+        path = Path(platformdirs.user_config_dir("com.aacode", roaming=True)) / "aacode_config.yaml"
+    from aacode.config import set_model_capabilities
+    try:
+        result = set_model_capabilities(path, parsed.model, **updates)
+    except Exception as exc:
+        print(f"Failed to update capabilities: {exc}")
+        return 2
+    print(f"Updated {result['model_key']}: {updates} (source=user)")
+    return 0
 
 
 def run_main_async(args):
@@ -244,7 +430,9 @@ def main():
         if is_git_clone_mode():
             run_init_git_clone()
         else:
-            run_init_pip()
+            code = run_init_pip(sys.argv[2:])
+            if code:
+                return code
 
     elif command == "run":
         run_main_async(sys.argv[2:])
@@ -252,11 +440,23 @@ def main():
     elif command == "tui":
         return _run_tui(sys.argv[2:])
 
+    elif command == "providers":
+        return run_providers(sys.argv[2:])
+
+    elif command == "models":
+        return run_models(sys.argv[2:])
+
+    elif command == "capabilities":
+        return run_capabilities(sys.argv[2:])
+
     elif command == "--help" or command == "-h":
         print("aacode - AI Coding Assistant")
         print("\nUsage:")
         print("  aacode init        Initialize configuration")
         print("  aacode tui         Open the full-screen terminal UI")
+        print("  aacode providers   List configured providers")
+        print("  aacode models      List models (--refresh --provider <id>)")
+        print("  aacode capabilities List/edit model multimodal capabilities")
         print("  aacode              进入 TUI（非 TTY 时回退到交互会话模式）")
         print("  aacode <task>       在当前目录执行任务")
         print("  aacode run <task>   在当前目录执行任务")

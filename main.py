@@ -739,6 +739,10 @@ async def main():
     parser.add_argument("--plan-first", action="store_true", help="Plan-first execution mode")
     parser.add_argument("--interactive", action="store_true", help="Interactive mode")
     parser.add_argument("--tui", action="store_true", help="Open the full-screen Textual TUI")
+    parser.add_argument("--image", action="append", default=[], help="Attach an image file to the task")
+    parser.add_argument("--video", action="append", default=[], help="Attach a video file to the task")
+    parser.add_argument("--audio", action="append", default=[], help="Attach an audio file to the task")
+    parser.add_argument("--pdf", action="append", default=[], help="Attach a PDF file to the task")
 
     args = parser.parse_args()
 
@@ -762,7 +766,7 @@ async def main():
                     # A stale project .env must not shadow the key already
                     # configured in aacode_config.yaml. Explicit shell env
                     # still wins because setdefault never overwrites it.
-                    if key in {"LLM_API_KEY", "LLM_API_URL", "LLM_MODEL_NAME", "LLM_GATEWAY"} and settings.model.api_key:
+                    if key in {"LLM_API_KEY", "LLM_API_URL", "LLM_MODEL_NAME", "LLM_GATEWAY"} and settings.get_model_profile().get("api_key"):
                         continue
                     os.environ.setdefault(key, value.strip())
 
@@ -782,6 +786,17 @@ async def main():
 
     # 如果没有给任务，直接进入交互会话模式
     task = " ".join(task_parts).strip()
+    try:
+        from aacode.utils.media_content import make_marker
+        markers = []
+        for kind in ("image", "video", "audio", "pdf"):
+            for path in getattr(args, kind, []) or []:
+                markers.append(make_marker(kind, path))
+        if markers:
+            task = (task + "\n" + "\n".join(markers)).strip()
+    except Exception as exc:
+        print(f"Invalid attachment: {exc}", file=sys.stderr)
+        return 2
 
     if args.tui:
         from aacode.tui import run_tui

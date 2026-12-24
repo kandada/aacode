@@ -118,8 +118,8 @@ If you prefer a graphical interface, try AACode Desktop:
 
 | Platform | Download                                                                                                |
 |----------|---------------------------------------------------------------------------------------------------------|
-| macOS (Apple Silicon) | [AACode_1.8.18_aarch64.dmg](https://github.com/kandada/aacode/raw/main/desktop/AACode_1.8.18_aarch64.dmg) |
-| Windows | [AACode_1.8.18_x64-setup.exe](https://github.com/kandada/aacode/raw/main/desktop/AACode_1.8.18_x64-setup.exe) |
+| macOS (Apple Silicon) | [AACode_1.8.19_aarch64.dmg](https://github.com/kandada/aacode/raw/main/desktop/AACode_1.8.19_aarch64.dmg) |
+| Windows | [AACode_1.8.19_x64-setup.exe](https://github.com/kandada/aacode/raw/main/desktop/AACode_1.8.19_x64-setup.exe) |
 > The desktop client still requires Python and dependencies (not required for the mobile app). See 👉 [DESKTOP.md](DESKTOP.md) for full setup instructions.
 
 ### 📱 Mobile App
@@ -340,6 +340,10 @@ Scan the QR code below to join our WeChat group and discuss with other developer
 Copyright (c) 2024-2026 xiefujin 490021684@qq.com. All rights reserved.
 
 This project is initiated and developed by xiefujin (github: kandada, email: 490021684@qq.com) as the first version, licensed under GPL3.0. All derivative works must also be open source under GPL. [license][https://github.com/kandada/aacode/blob/main/LICENSE]
+
+### No-Claude Addendum
+
+In addition to GPLv3, this project includes the separate [No-Claude Addendum](NO-CLAUDE-ADDENDUM.md), which restricts use by Anthropic, its Affiliates, and persons or systems acting on their behalf. The GPLv3 text in `LICENSE` is not modified. This combined licensing arrangement is not standard GPLv3 and is not OSI-approved.
 
 ## 🙏 Acknowledgments
 

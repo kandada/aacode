@@ -84,8 +84,8 @@ aacode run -p /your/project/path "你的任务"
 
 | 平台 | 下载                                                                                                      |
 |------|---------------------------------------------------------------------------------------------------------|
-| macOS (Apple Silicon) | [AACode_1.8.18_aarch64.dmg](https://github.com/kandada/aacode/raw/main/desktop/AACode_1.8.18_aarch64.dmg) |
-| Windows | [AACode_1.8.18_x64-setup.exe](https://github.com/kandada/aacode/raw/main/desktop/AACode_1.8.18_x64-setup.exe) |
+| macOS (Apple Silicon) | [AACode_1.8.19_aarch64.dmg](https://github.com/kandada/aacode/raw/main/desktop/AACode_1.8.19_aarch64.dmg) |
+| Windows | [AACode_1.8.19_x64-setup.exe](https://github.com/kandada/aacode/raw/main/desktop/AACode_1.8.19_x64-setup.exe) |
 > 桌面客户端仍需要 Python 环境和依赖库（手机App则不需要），详细安装步骤请参考 👉 [DESKTOP.md](DESKTOP.md)
 
 ### 📱 移动端 App
@@ -312,6 +312,10 @@ Copyright (c) 2024-2026 xiefujin 490021684@qq.com. All rights reserved.
 
 本项目为xiefujin（github: kandada，邮箱490021684@qq.com）发起并开发做出第一版，采用 GPL3.0 许可证，所有衍生作品必须同样以GPL开源。[license][https://github.com/kandada/aacode/blob/main/LICENSE]
 
+### No-Claude 补充协议
+
+除 GPLv3 外，本项目还包含独立的 [No-Claude Addendum](NO-CLAUDE-ADDENDUM.md)，限制 Anthropic、其关联方及代表其行事的人员或系统使用本项目。`LICENSE` 中的 GPLv3 原文不变。该许可证组合不是标准 GPLv3，也不是 OSI 认可的开源许可证。
+
 ## 🙏 致谢
 
 - 感谢 [DeepSeek](https://www.deepseek.com/) 提供强大的AI模型支持
@@ -334,6 +338,3 @@ Copyright (c) 2024-2026 xiefujin 490021684@qq.com. All rights reserved.
 Made with ❤️ by [xiefujin](https://github.com/kandada)
 
 </div>
-
-
-

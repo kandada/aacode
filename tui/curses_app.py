@@ -372,23 +372,42 @@ class TuiApp:
             items.append({"id": "", "label": f"No session index: {exc}", "desc": "", "action": "none"})
         self._open_panel("sessions", "Sessions  ·  Enter to select for the next task", items)
 
-    def _open_models_panel(self) -> None:
+    def _open_providers_panel(self) -> None:
         items: List[Dict[str, Any]] = []
         try:
             from aacode.config import settings
-            models = settings.model.models or {}
-            for key, entry in models.items():
-                if not isinstance(entry, dict):
+            for pid, cfg in (settings.model.providers or {}).items():
+                if not isinstance(cfg, dict):
                     continue
+                env_key = str(cfg.get("env_key") or "")
+                has_key = bool(cfg.get("api_key") or (env_key and os.getenv(env_key)))
+                items.append({
+                    "id": pid,
+                    "label": f"{pid} · {cfg.get('type') or 'openai_compatible'}",
+                    "desc": f"{cfg.get('base_url') or ''} · key={'configured' if has_key else 'not set'}",
+                    "action": "none",
+                })
+        except Exception as exc:
+            items.append({"id": "", "label": f"Providers unavailable: {exc}", "desc": "", "action": "none"})
+        if not items:
+            items.append({"id": "", "label": "No providers configured", "desc": "", "action": "none"})
+        self._open_panel("providers", "Providers · configured credentials", items)
+
+    def _open_models_panel(self) -> None:
+        items: List[Dict[str, Any]] = []
+        try:
+            from aacode.config import iter_available_models, settings
+            for key, entry, _provider in iter_available_models(settings):
                 name = str(entry.get("name") or key)
                 profile = settings.get_model_profile(name)
                 window = profile.get("context_window") or settings.context.max_context_length
                 output = profile.get("max_output_tokens") or ""
+                provider = str(entry.get("provider") or "")
                 mark = "● " if name == self.model else "  "
                 items.append({
                     "id": name,
                     "label": f"{mark}{name}",
-                    "desc": f"{key}  ·  window {window}  ·  output {output or 'default'}",
+                    "desc": f"{provider + '  ·  ' if provider else ''}{key}  ·  window {window}  ·  output {output or 'default'}",
                     "action": "model",
                 })
         except Exception as exc:
@@ -482,10 +501,11 @@ class TuiApp:
 
     def _open_help_panel(self) -> None:
         lines = [
-            ("Commands", "/help /usage /sessions /resume /model /settings /compact /tools /thinking /clear /cancel /exit"),
+            ("Commands", "/help /usage /sessions /resume /model /providers /settings /compact /tools /thinking /clear /cancel /exit"),
             ("Task", "Type a task and press Enter. Esc cancels a running task."),
             ("Sessions", "/sessions or /resume opens a searchable session list."),
             ("Models", "/model opens the model selector; /model <name> sets it directly."),
+            ("Providers", "/providers shows configured provider endpoints and key status."),
             ("Usage", "/usage opens context, cache, token, and cost details."),
             ("Tool cards", "Ctrl+O toggles tool output; Enter on a card? (Ctrl+O global)"),
             ("Thinking", "Ctrl+T toggles thinking blocks."),
@@ -586,6 +606,8 @@ class TuiApp:
                 self._add_system(f"Next task will resume session {self.session_id}.")
             else:
                 self._open_sessions_panel()
+        elif cmd == "/providers":
+            self._open_providers_panel()
         elif cmd == "/model":
             if len(parts) > 1:
                 self.model = parts[1]

@@ -1,0 +1,3341 @@
+providers:
+  deepseek:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: DeepSeek
+    type: openai_compatible
+    base_url: https://api.deepseek.com/v1
+    api_key: ''
+    env_key: DEEPSEEK_API_KEY
+  anthropic:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Anthropic
+    type: anthropic
+    base_url: https://api.anthropic.com
+    api_key: ''
+    env_key: ANTHROPIC_API_KEY
+  openai:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: OpenAI
+    type: openai_compatible
+    base_url: https://api.openai.com/v1
+    api_key: ''
+    env_key: OPENAI_API_KEY
+  moonshot:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Moonshot AI
+    type: openai_compatible
+    base_url: https://api.moonshot.cn/v1
+    api_key: ''
+    env_key: MOONSHOT_API_KEY
+  minimax:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: MiniMax
+    type: anthropic_compatible
+    base_url: https://api.minimax.chat/anthropic
+    api_key: ''
+    env_key: MINIMAX_API_KEY
+  zhipu:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: 智谱 AI
+    type: openai_compatible
+    base_url: https://open.bigmodel.cn/api/paas/v4
+    api_key: ''
+    env_key: ZHIPU_API_KEY
+  alibaba:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: 阿里云百炼
+    type: openai_compatible
+    base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
+    api_key: ''
+    env_key: DASHSCOPE_API_KEY
+  xai:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: xAI
+    type: openai_compatible
+    base_url: https://api.x.ai/v1
+    api_key: ''
+    env_key: XAI_API_KEY
+  mistral:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Mistral AI
+    type: openai_compatible
+    base_url: https://api.mistral.ai/v1
+    api_key: ''
+    env_key: MISTRAL_API_KEY
+  groq:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Groq
+    type: openai_compatible
+    base_url: https://api.groq.com/openai/v1
+    api_key: ''
+    env_key: GROQ_API_KEY
+  stepfun:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: StepFun
+    type: openai_compatible
+    base_url: https://api.stepfun.com/v1
+    api_key: ''
+    env_key: STEPFUN_API_KEY
+  openai-compatible:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: OpenAI-compatible
+    type: openai_compatible
+    base_url: ''
+    api_key: ''
+    env_key: ''
+  anthropic-compatible:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Anthropic-compatible
+    type: anthropic_compatible
+    base_url: ''
+    api_key: ''
+    env_key: ''
+  302ai:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: 302.AI
+    type: openai_compatible
+    base_url: https://api.302.ai/v1
+    api_key: ''
+    env_key: 302AI_API_KEY
+  abacus:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Abacus
+    type: openai_compatible
+    base_url: https://routellm.abacus.ai/v1
+    api_key: ''
+    env_key: ABACUS_API_KEY
+  abliteratedllm:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: AbliteratedLLM
+    type: openai_compatible
+    base_url: https://api.abliteratedllm.dev/v1
+    api_key: ''
+    env_key: ABLITERATEDLLM_API_KEY
+  abliteration-ai:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: abliteration.ai
+    type: openai_compatible
+    base_url: https://api.abliteration.ai/v1
+    api_key: ''
+    env_key: ABLIT_KEY
+  above:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: above.dev
+    type: openai_compatible
+    base_url: https://api.above.dev/v1
+    api_key: ''
+    env_key: ABOVE_API_KEY
+  adaption:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Adaption
+    type: openai_compatible
+    base_url: https://api.prod.adaptionlabs.ai/api/v1
+    api_key: ''
+    env_key: ADAPTION_API_KEY
+  adzuki:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Adzuki AI
+    type: openai_compatible
+    base_url: https://adzukiai.com/v1
+    api_key: ''
+    env_key: ADZUKI_API_KEY
+  agentrouter:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: AgentRouter
+    type: openai_compatible
+    base_url: https://agentrouter.org/v1
+    api_key: ''
+    env_key: AGENTROUTER_API_KEY
+  agnes:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Agnes AI
+    type: openai_compatible
+    base_url: https://apihub.agnes-ai.com/v1
+    api_key: ''
+    env_key: AGNES_API_KEY
+  ai-router:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: AI-ROUTER
+    type: openai_compatible
+    base_url: https://api.ai-router.dev/v1
+    api_key: ''
+    env_key: AI_ROUTER_API_KEY
+  aiand:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: ai&
+    type: openai_compatible
+    base_url: https://api.aiand.com/v1
+    api_key: ''
+    env_key: AIAND_API_KEY
+  aigrow:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: AIGROW
+    type: openai_compatible
+    base_url: https://aigrow.gg/v1
+    api_key: ''
+    env_key: AIGROW_API_KEY
+  aihubmix:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: AIHubMix
+    type: openai_compatible
+    base_url: ''
+    api_key: ''
+    env_key: AIHUBMIX_API_KEY
+  aimlapi:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: AI/ML API
+    type: openai_compatible
+    base_url: https://api.aimlapi.com/v1
+    api_key: ''
+    env_key: AIMLAPI_API_KEY
+  ainetcafe:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: ainetcafe
+    type: openai_compatible
+    base_url: https://microquickjs.com/v1
+    api_key: ''
+    env_key: AINETCAFE_API_KEY
+  aipg:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: AI Power Grid
+    type: openai_compatible
+    base_url: https://api.aipowergrid.io/v1
+    api_key: ''
+    env_key: AIPG_API_KEY
+  aistupidlevel:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: AI Stupid Level
+    type: openai_compatible
+    base_url: https://aistupidlevel.info/v1
+    api_key: ''
+    env_key: AISTUPIDLEVEL_API_KEY
+  aixy:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Aixy
+    type: openai_compatible
+    base_url: https://api.aixy-gateway.com/v1
+    api_key: ''
+    env_key: AIXY_API_KEY
+  aki-io:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: AKI.IO
+    type: openai_compatible
+    base_url: https://aki.io/openai/v1
+    api_key: ''
+    env_key: AKI_IO_API_KEY
+  alibaba-cn:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Alibaba (China)
+    type: openai_compatible
+    base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
+    api_key: ''
+    env_key: DASHSCOPE_API_KEY
+  alibaba-coding-plan:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Alibaba Coding Plan
+    type: openai_compatible
+    base_url: https://coding-intl.dashscope.aliyuncs.com/v1
+    api_key: ''
+    env_key: ALIBABA_CODING_PLAN_API_KEY
+  alibaba-coding-plan-cn:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Alibaba Coding Plan (China)
+    type: openai_compatible
+    base_url: https://coding.dashscope.aliyuncs.com/v1
+    api_key: ''
+    env_key: ALIBABA_CODING_PLAN_API_KEY
+  alibaba-token-plan:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Alibaba Token Plan
+    type: openai_compatible
+    base_url: https://token-plan.maas.qwencloudapi.com/compatible-mode/v1
+    api_key: ''
+    env_key: ALIBABA_TOKEN_PLAN_API_KEY
+  alibaba-token-plan-cn:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Alibaba Token Plan (China)
+    type: openai_compatible
+    base_url: https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1
+    api_key: ''
+    env_key: ALIBABA_TOKEN_PLAN_API_KEY
+  amazon-bedrock:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Amazon Bedrock
+    type: openai_compatible
+    base_url: ''
+    api_key: ''
+    env_key: AWS_ACCESS_KEY_ID
+  ambient:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Ambient
+    type: openai_compatible
+    base_url: https://api.ambient.xyz/v1
+    api_key: ''
+    env_key: AMBIENT_API_KEY
+  amd:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: AMD Token Factory (China)
+    type: openai_compatible
+    base_url: https://developer.amd.com.cn/radeon/api/v1
+    api_key: ''
+    env_key: AMD_API_KEY
+  amd-tokenlab:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: AMD Token Lab (Global)
+    type: openai_compatible
+    base_url: https://api.tokenlab.amd.com/v1
+    api_key: ''
+    env_key: AMD_TOKENLAB_API_KEY
+  anonrouter:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: AnonRouter
+    type: openai_compatible
+    base_url: https://api.anonrouter.ai/v1
+    api_key: ''
+    env_key: ANONROUTER_API_KEY
+  anyapi:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: AnyAPI
+    type: openai_compatible
+    base_url: https://api.anyapi.ai/v1
+    api_key: ''
+    env_key: ANYAPI_API_KEY
+  apiko:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: APIKO
+    type: openai_compatible
+    base_url: https://api.apiko.app/v1
+    api_key: ''
+    env_key: APIKO_API_KEY
+  arcee:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Arcee
+    type: openai_compatible
+    base_url: https://api.arcee.ai/api/v1
+    api_key: ''
+    env_key: ARCEE_API_KEY
+  atomic-chat:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Atomic Chat
+    type: openai_compatible
+    base_url: http://127.0.0.1:1337/v1
+    api_key: ''
+    env_key: ATOMIC_CHAT_API_KEY
+  augure:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Augure
+    type: openai_compatible
+    base_url: https://api.augureai.ca/v1
+    api_key: ''
+    env_key: AUGURE_API_KEY
+  auriko:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Auriko
+    type: openai_compatible
+    base_url: https://api.auriko.ai/v1
+    api_key: ''
+    env_key: AURIKO_API_KEY
+  autarcho:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Autarcho
+    type: openai_compatible
+    base_url: https://api.autarcho.com/v1
+    api_key: ''
+    env_key: AUTARCHO_API_KEY
+  azure:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Azure
+    type: openai_compatible
+    base_url: ''
+    api_key: ''
+    env_key: AZURE_RESOURCE_NAME
+  azure-cognitive-services:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Azure Cognitive Services
+    type: openai_compatible
+    base_url: ''
+    api_key: ''
+    env_key: AZURE_COGNITIVE_SERVICES_RESOURCE_NAME
+  bailing:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Bailing
+    type: openai_compatible
+    base_url: https://api.ant-ling.com/v1
+    api_key: ''
+    env_key: BAILING_API_TOKEN
+  baseten:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Baseten
+    type: openai_compatible
+    base_url: https://inference.baseten.co/v1
+    api_key: ''
+    env_key: BASETEN_API_KEY
+  bee:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Bee by HEOSSI
+    type: openai_compatible
+    base_url: https://api.bee.heossi.com/bee
+    api_key: ''
+    env_key: BEE_API_KEY
+  berget:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Berget.AI
+    type: openai_compatible
+    base_url: https://api.berget.ai/v1
+    api_key: ''
+    env_key: BERGET_API_KEY
+  blueclaw:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Blue Claw
+    type: openai_compatible
+    base_url: https://openai.blueclaw.network/v1
+    api_key: ''
+    env_key: BLUECLAW_API_KEY
+  bothub:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Bothub
+    type: openai_compatible
+    base_url: https://openai.bothub.ru/v1
+    api_key: ''
+    env_key: BOTHUB_API_KEY
+  boundless:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Boundless
+    type: openai_compatible
+    base_url: https://api.inference.boundless.network/v1
+    api_key: ''
+    env_key: BOUNDLESS_API_KEY
+  bumo:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Bumo Router
+    type: openai_compatible
+    base_url: https://router.bumo.ai/v1
+    api_key: ''
+    env_key: BUMO_API_KEY
+  byteplus:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: BytePlus ModelArk
+    type: openai_compatible
+    base_url: https://ark.ap-southeast.bytepluses.com/api/v3
+    api_key: ''
+    env_key: BYTEPLUS_API_KEY
+  cedarllm:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: CedarLLM
+    type: openai_compatible
+    base_url: https://api.cedarllm.com/v1
+    api_key: ''
+    env_key: CEDARLLM_API_KEY
+  cerebras:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Cerebras
+    type: openai_compatible
+    base_url: ''
+    api_key: ''
+    env_key: CEREBRAS_API_KEY
+  cheapaimodel:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: cheapaimodel
+    type: openai_compatible
+    base_url: https://api.cheapaimodel.ai/v1
+    api_key: ''
+    env_key: CHEAPAIMODEL_API_KEY
+  cheapest-token:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: CheapestToken
+    type: openai_compatible
+    base_url: https://api.cheapest-token.com/v1
+    api_key: ''
+    env_key: CHEAPEST_TOKEN_API_KEY
+  cheapllm:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: cheapllm.shop
+    type: openai_compatible
+    base_url: https://cheapllm.shop/v1
+    api_key: ''
+    env_key: CHEAPLLM_API_KEY
+  chutes:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Chutes
+    type: openai_compatible
+    base_url: https://llm.chutes.ai/v1
+    api_key: ''
+    env_key: CHUTES_API_KEY
+  claudinio:
+    enabled: true
+    source: catalog
+    multimodal: true
+    builtin: true
+    name: Claudinio
+    type: openai_compatible
+    base_url: https://api.claudin.io/v1
+    api_key: ''
+    env_key: CLAUDINIO_API_KEY
+  cline-pass:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: ClinePass
+    type: openai_compatible
+    base_url: https://api.cline.bot/api/v1
+    api_key: ''
+    env_key: CLINE_API_KEY
+  cloudcode:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: CloudCode.ONE
+    type: openai_compatible
+    base_url: https://api.cloudcode.one/v1
+    api_key: ''
+    env_key: CLOUDCODE_API_KEY
+  cloudferro-sherlock:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: CloudFerro Sherlock
+    type: openai_compatible
+    base_url: https://api-sherlock.cloudferro.com/openai/v1/
+    api_key: ''
+    env_key: CLOUDFERRO_SHERLOCK_API_KEY
+  cloudflare-ai-gateway:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Cloudflare AI Gateway
+    type: openai_compatible
+    base_url: ''
+    api_key: ''
+    env_key: CLOUDFLARE_API_TOKEN
+  cloudflare-workers-ai:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Cloudflare Workers AI
+    type: openai_compatible
+    base_url: https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/ai/v1
+    api_key: ''
+    env_key: CLOUDFLARE_ACCOUNT_ID
+  cohere:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Cohere
+    type: openai_compatible
+    base_url: ''
+    api_key: ''
+    env_key: COHERE_API_KEY
+  commandcode:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: CommandCode
+    type: openai_compatible
+    base_url: https://api.commandcode.ai/provider/v1
+    api_key: ''
+    env_key: CMD_API_KEY
+  concentrate:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Concentrate
+    type: openai_compatible
+    base_url: https://api.concentrate.ai/v1
+    api_key: ''
+    env_key: CONCENTRATE_API_KEY
+  confidential-ai:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Confidential AI
+    type: openai_compatible
+    base_url: https://api.confidential.ai/v1
+    api_key: ''
+    env_key: CONFIDENTIAL_API_KEY
+  coralbricks:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: CoralBricks
+    type: openai_compatible
+    base_url: https://inference.coralbricks.ai/v1
+    api_key: ''
+    env_key: CORAL_API_KEY
+  cortecs:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Cortecs
+    type: openai_compatible
+    base_url: https://api.cortecs.ai/v1
+    api_key: ''
+    env_key: CORTECS_API_KEY
+  crossmodel:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: CrossModel
+    type: openai_compatible
+    base_url: https://api.crossmodel.ai/v1
+    api_key: ''
+    env_key: CROSSMODEL_API_KEY
+  crusoe:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Crusoe
+    type: openai_compatible
+    base_url: https://api.inference.crusoecloud.com/v1
+    api_key: ''
+    env_key: CRUSOE_API_KEY
+  daoxe:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: DaoXE
+    type: openai_compatible
+    base_url: https://daoxe.com/v1
+    api_key: ''
+    env_key: DAOXE_API_KEY
+  databricks:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Databricks
+    type: openai_compatible
+    base_url: https://${DATABRICKS_HOST}/ai-gateway/mlflow/v1
+    api_key: ''
+    env_key: DATABRICKS_HOST
+  deepinfra:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Deep Infra
+    type: openai_compatible
+    base_url: ''
+    api_key: ''
+    env_key: DEEPINFRA_API_KEY
+  digitalocean:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: DigitalOcean
+    type: openai_compatible
+    base_url: https://inference.do-ai.run/v1
+    api_key: ''
+    env_key: DIGITALOCEAN_ACCESS_TOKEN
+  dinference:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: DInference
+    type: openai_compatible
+    base_url: https://api.dinference.com/v1
+    api_key: ''
+    env_key: DINFERENCE_API_KEY
+  dothoosh:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: DotHoosh
+    type: openai_compatible
+    base_url: https://gateway.dothoosh.com/v1
+    api_key: ''
+    env_key: DOTHOOSH_API_KEY
+  doubleword:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Doubleword
+    type: openai_compatible
+    base_url: https://api.doubleword.ai/v1
+    api_key: ''
+    env_key: DOUBLEWORD_API_KEY
+  drun:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: D.Run (China)
+    type: openai_compatible
+    base_url: https://chat.d.run/v1
+    api_key: ''
+    env_key: DRUN_API_KEY
+  ebcloud:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: EBCloud
+    type: openai_compatible
+    base_url: https://maas-api.ebcloud.com/v1
+    api_key: ''
+    env_key: EBCLOUD_API_KEY
+  echo:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Echo
+    type: openai_compatible
+    base_url: https://echo.tracerml.ai/v1
+    api_key: ''
+    env_key: ECHO_API_KEY
+  edenai:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Eden AI
+    type: openai_compatible
+    base_url: https://api.edenai.run/v3
+    api_key: ''
+    env_key: EDENAI_API_KEY
+  empiriolabs:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: EmpirioLabs AI
+    type: openai_compatible
+    base_url: https://api.empiriolabs.ai/v1
+    api_key: ''
+    env_key: EMPIRIOLABS_API_KEY
+  engy:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: engy
+    type: openai_compatible
+    base_url: https://api.engy.ai/v1
+    api_key: ''
+    env_key: ENGY_API_KEY
+  entrim:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Entrim
+    type: openai_compatible
+    base_url: https://api.entrim.ai/v1
+    api_key: ''
+    env_key: ENTRIM_API_KEY
+  evroc:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: evroc
+    type: openai_compatible
+    base_url: https://models.think.evroc.com/v1
+    api_key: ''
+    env_key: EVROC_API_KEY
+  ezkielyna:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Ezkielyna
+    type: openai_compatible
+    base_url: https://api.ezkielyna.store/v1
+    api_key: ''
+    env_key: EZKIELYNA_API_KEY
+  fastrouter:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: FastRouter
+    type: openai_compatible
+    base_url: https://go.fastrouter.ai/api/v1
+    api_key: ''
+    env_key: FASTROUTER_API_KEY
+  fiftyx:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: 50X
+    type: openai_compatible
+    base_url: https://api.ai.50x.energy/v1
+    api_key: ''
+    env_key: FIFTYX_API_KEY
+  fireworks-ai:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Fireworks AI
+    type: openai_compatible
+    base_url: https://api.fireworks.ai/inference/v1/
+    api_key: ''
+    env_key: FIREWORKS_API_KEY
+  fortytwo:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Fortytwo
+    type: openai_compatible
+    base_url: https://api.fortytwo.network/v1
+    api_key: ''
+    env_key: FORTYTWO_API_KEY
+  freemodel:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: FreeModel
+    type: anthropic_compatible
+    base_url: https://cc.freemodel.dev/v1
+    api_key: ''
+    env_key: FREEMODEL_API_KEY
+  frequency:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Frequency
+    type: openai_compatible
+    base_url: https://llm.scalefrequency.com/v2
+    api_key: ''
+    env_key: FREQUENCY_API_KEY
+  friendli:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Friendli
+    type: openai_compatible
+    base_url: https://api.friendli.ai/serverless/v1
+    api_key: ''
+    env_key: FRIENDLI_TOKEN
+  frogbot:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: FrogBot
+    type: openai_compatible
+    base_url: https://app.frogbot.ai/api/v1
+    api_key: ''
+    env_key: FROGBOT_API_KEY
+  gisoo:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Gisoo
+    type: openai_compatible
+    base_url: https://gisoo.pro/api/v1
+    api_key: ''
+    env_key: GISOO_API_KEY
+  github-copilot:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: GitHub Copilot
+    type: openai_compatible
+    base_url: https://api.githubcopilot.com
+    api_key: ''
+    env_key: COPILOT_GITHUB_TOKEN
+  gitlab:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: GitLab Duo
+    type: openai_compatible
+    base_url: ''
+    api_key: ''
+    env_key: GITLAB_TOKEN
+  gmicloud:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: GMI Cloud
+    type: openai_compatible
+    base_url: https://api.gmi-serving.com/v1
+    api_key: ''
+    env_key: GMICLOUD_API_KEY
+  gnani:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Gnani AI
+    type: openai_compatible
+    base_url: https://api.vachana.ai/v1
+    api_key: ''
+    env_key: GNANI_API_KEY
+  google:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Google
+    type: openai_compatible
+    base_url: ''
+    api_key: ''
+    env_key: GOOGLE_API_KEY
+  google-vertex:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Vertex
+    type: openai_compatible
+    base_url: ''
+    api_key: ''
+    env_key: GOOGLE_VERTEX_PROJECT
+  google-vertex-anthropic:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Vertex (Anthropic)
+    type: anthropic_compatible
+    base_url: ''
+    api_key: ''
+    env_key: GOOGLE_VERTEX_PROJECT
+  graphn:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: GraphN
+    type: openai_compatible
+    base_url: https://model.graphn.ai/v1
+    api_key: ''
+    env_key: GRAPHN_API_KEY
+  greenpt:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: GreenPT
+    type: openai_compatible
+    base_url: https://api.greenpt.ai/v1
+    api_key: ''
+    env_key: GREENPT_API_KEY
+  helicone:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Helicone
+    type: openai_compatible
+    base_url: https://ai-gateway.helicone.ai/v1
+    api_key: ''
+    env_key: HELICONE_API_KEY
+  hetzner:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Hetzner
+    type: openai_compatible
+    base_url: https://inference.hetzner.com/v1
+    api_key: ''
+    env_key: HETZNER_API_KEY
+  hopper:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Hopper
+    type: openai_compatible
+    base_url: https://api.withhopper.com/v1
+    api_key: ''
+    env_key: HOPPER_API_KEY
+  hostinger-router:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Hostinger Router
+    type: openai_compatible
+    base_url: https://router.hostinger.com/v1
+    api_key: ''
+    env_key: HOSTINGER_ROUTER_API_KEY
+  hpc-ai:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: HPC-AI
+    type: openai_compatible
+    base_url: https://api.hpc-ai.com/inference/v1
+    api_key: ''
+    env_key: HPC_AI_API_KEY
+  huawei-maas:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Huawei Cloud MAAS
+    type: openai_compatible
+    base_url: https://api.modelarts-maas.com/openai/v1
+    api_key: ''
+    env_key: MAAS_API_KEY
+  hubris:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Hubris
+    type: openai_compatible
+    base_url: https://api.hubris.pw/v1
+    api_key: ''
+    env_key: HUBRIS_API_KEY
+  huggingface:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Hugging Face
+    type: openai_compatible
+    base_url: https://router.huggingface.co/v1
+    api_key: ''
+    env_key: HF_TOKEN
+  humain:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: HUMAIN
+    type: openai_compatible
+    base_url: https://api.node.humainaic.com/v1
+    api_key: ''
+    env_key: HUMAIN_API_KEY
+  hyper:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Charm Hyper
+    type: openai_compatible
+    base_url: https://hyper.charm.land/v1
+    api_key: ''
+    env_key: HYPER_API_KEY
+  impossibl:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Impossibl
+    type: openai_compatible
+    base_url: https://api.impossibl.com/v1
+    api_key: ''
+    env_key: IMPOSSIBL_API_KEY
+  inception:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Inception
+    type: openai_compatible
+    base_url: https://api.inceptionlabs.ai/v1/
+    api_key: ''
+    env_key: INCEPTION_API_KEY
+  inceptron:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Inceptron
+    type: openai_compatible
+    base_url: https://api.inceptron.io/v1
+    api_key: ''
+    env_key: INCEPTRON_API_KEY
+  inco:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Inco
+    type: openai_compatible
+    base_url: https://api.inco.ai/v1
+    api_key: ''
+    env_key: INCO_API_KEY
+  infer:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Infer by Flow7
+    type: openai_compatible
+    base_url: https://infer.flow7.org/v1
+    api_key: ''
+    env_key: INFER_API_KEY
+  inferall:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: InferAll
+    type: openai_compatible
+    base_url: https://api.inferall.ai/v1
+    api_key: ''
+    env_key: INFERALL_API_KEY
+  inference:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Inference
+    type: openai_compatible
+    base_url: https://api.inference.net/v1
+    api_key: ''
+    env_key: INFERENCE_API_KEY
+  inference-coop:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Inference Cooperative
+    type: openai_compatible
+    base_url: https://gateway.inference.coop/v1
+    api_key: ''
+    env_key: INFERENCE_COOP_API_KEY
+  inferenceapis:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Inference APIs
+    type: openai_compatible
+    base_url: https://api.inferenceapis.com/v1
+    api_key: ''
+    env_key: INFERENCEAPIS_API_KEY
+  inferris:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Inferris
+    type: openai_compatible
+    base_url: https://api.inferris.ai/v1
+    api_key: ''
+    env_key: INFERRIS_API_KEY
+  infersia:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Infersia
+    type: openai_compatible
+    base_url: https://api.infersia.com/v1
+    api_key: ''
+    env_key: INFERSIA_API_KEY
+  inferx:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: InferX
+    type: openai_compatible
+    base_url: https://model.inferx.net/endpoints/v1
+    api_key: ''
+    env_key: INFERX_API_KEY
+  infomaniak:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Infomaniak
+    type: openai_compatible
+    base_url: https://api.infomaniak.com/2/ai/${INFOMANIAK_PRODUCT_ID}/openai/v1
+    api_key: ''
+    env_key: INFOMANIAK_API_KEY
+  io-net:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: IO.NET
+    type: openai_compatible
+    base_url: https://api.intelligence.io.solutions/api/v1
+    api_key: ''
+    env_key: IOINTELLIGENCE_API_KEY
+  isoquant:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Isoquant
+    type: openai_compatible
+    base_url: https://api.isoquant.ai/v1
+    api_key: ''
+    env_key: ISOQUANT_API_KEY
+  iteracompute:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: IteraCompute
+    type: openai_compatible
+    base_url: https://api.iteracompute.com/v1
+    api_key: ''
+    env_key: ITERACOMPUTE_API_KEY
+  jalapeno:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Jalapeno Cloud
+    type: openai_compatible
+    base_url: https://api.jalapeno-cloud.ai/v1
+    api_key: ''
+    env_key: JALAPENO_API_KEY
+  jiekou:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Jiekou.AI
+    type: openai_compatible
+    base_url: https://api.jiekou.ai/openai
+    api_key: ''
+    env_key: JIEKOU_API_KEY
+  joingonka:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: JoinGonka
+    type: openai_compatible
+    base_url: https://gate.joingonka.ai/v1
+    api_key: ''
+    env_key: JOINGONKA_API_KEY
+  jzstoken:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: JZSTOKEN
+    type: openai_compatible
+    base_url: https://jzstoken.com/api/v1
+    api_key: ''
+    env_key: JZSTOKEN_API_KEY
+  keln:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Keln
+    type: openai_compatible
+    base_url: https://api.keln.ai/v1
+    api_key: ''
+    env_key: KELN_API_KEY
+  kenari:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Kenari
+    type: openai_compatible
+    base_url: https://kenari.id/v1
+    api_key: ''
+    env_key: KENARI_API_KEY
+  kilo:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Kilo Gateway
+    type: openai_compatible
+    base_url: https://api.kilo.ai/api/gateway
+    api_key: ''
+    env_key: KILO_API_KEY
+  kimchi:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Kimchi Inference
+    type: openai_compatible
+    base_url: https://llm.kimchi.dev/openai/v1
+    api_key: ''
+    env_key: KIMCHI_API_KEY
+  kimi-code-plan-cn:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Kimi For Coding (kimi.com)
+    type: openai_compatible
+    base_url: https://api.kimi.com/coding/v1
+    api_key: ''
+    env_key: KIMI_API_KEY
+  kimi-code-plan-global:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Kimi For Coding (kimi.ai)
+    type: openai_compatible
+    base_url: https://api.kimi.ai/coding/v1
+    api_key: ''
+    env_key: KIMI_API_KEY
+  kitani:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Kitani
+    type: openai_compatible
+    base_url: https://api.kitani.ai/v1
+    api_key: ''
+    env_key: KITANI_API_KEY
+  klavo:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Klavo AI
+    type: openai_compatible
+    base_url: https://api.klavo.ru/v1
+    api_key: ''
+    env_key: KLAVO_API_KEY
+  klokintegration:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: klokintegration.se
+    type: openai_compatible
+    base_url: https://api-gw.klok.ipaas.se/proxy/kloker-key/v1
+    api_key: ''
+    env_key: KLOKINTEGRATION_API_KEY
+  korouter:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: KoRouter
+    type: openai_compatible
+    base_url: https://korouter.ai/v1
+    api_key: ''
+    env_key: KOROUTER_API_KEY
+  kosmik:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Kosmik Compute
+    type: openai_compatible
+    base_url: https://api.koscompute.com/v1
+    api_key: ''
+    env_key: KOSMIK_API_KEY
+  kuae-cloud-coding-plan:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: KUAE Cloud Coding Plan
+    type: openai_compatible
+    base_url: https://coding-plan-endpoint.kuaecloud.net/v1
+    api_key: ''
+    env_key: KUAE_API_KEY
+  kunavo:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Kunavo
+    type: openai_compatible
+    base_url: https://api.kunavo.com/v1
+    api_key: ''
+    env_key: KUNAVO_API_KEY
+  liquid:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Architect Inference
+    type: openai_compatible
+    base_url: https://router.inference.ai.exchange/v1
+    api_key: ''
+    env_key: LIQUID_API_KEY
+  lithosai:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: LithosAI
+    type: openai_compatible
+    base_url: https://api.lithosai.cloud/v1
+    api_key: ''
+    env_key: LITHOSAI_API_KEY
+  llmgateway:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: DevPass (LLM Gateway)
+    type: openai_compatible
+    base_url: https://api.llmgateway.io/v1
+    api_key: ''
+    env_key: LLMGATEWAY_API_KEY
+  llmgateway-providers:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: LLM Gateway
+    type: openai_compatible
+    base_url: https://api.llmgateway.io/v1
+    api_key: ''
+    env_key: LLMGATEWAY_API_KEY
+  llmtr:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: LLMTR
+    type: openai_compatible
+    base_url: https://llmtr.com/v1
+    api_key: ''
+    env_key: LLMTR_API_KEY
+  lmstudio:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: LMStudio
+    type: openai_compatible
+    base_url: http://127.0.0.1:1234/v1
+    api_key: ''
+    env_key: LMSTUDIO_API_KEY
+  logits:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Logits
+    type: openai_compatible
+    base_url: https://api.logits.com/v1
+    api_key: ''
+    env_key: LOGITS_API_KEY
+  longcat:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: LongCat
+    type: openai_compatible
+    base_url: https://api.longcat.chat/openai
+    api_key: ''
+    env_key: LONGCAT_API_KEY
+  lowrouter:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: LowRouter
+    type: openai_compatible
+    base_url: https://api.lowrouter.ai/v1
+    api_key: ''
+    env_key: LOWROUTER_API_KEY
+  lucidquery:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: LucidQuery
+    type: openai_compatible
+    base_url: https://api.lucidquery.com/v1
+    api_key: ''
+    env_key: LUCIDQUERY_API_KEY
+  lyceum:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Lyceum
+    type: openai_compatible
+    base_url: https://api.lyceum.technology/openai/v1
+    api_key: ''
+    env_key: LYCEUM_API_KEY
+  lynkr:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Lynkr
+    type: openai_compatible
+    base_url: http://127.0.0.1:8081/v1
+    api_key: ''
+    env_key: LYNKR_API_KEY
+  mallard:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Mallard AI
+    type: openai_compatible
+    base_url: https://api.mallardai.co.uk/v1
+    api_key: ''
+    env_key: MALLARD_API_KEY
+  meganova:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Meganova
+    type: openai_compatible
+    base_url: https://api.meganova.ai/v1
+    api_key: ''
+    env_key: MEGANOVA_API_KEY
+  melious:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Melious
+    type: openai_compatible
+    base_url: https://api.melious.ai/v1
+    api_key: ''
+    env_key: MELIOUS_API_KEY
+  meragpt:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: meraGPT
+    type: openai_compatible
+    base_url: https://meragpt.com/v1
+    api_key: ''
+    env_key: MERAGPT_API_KEY
+  merge-gateway:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Merge Gateway
+    type: openai_compatible
+    base_url: https://api-gateway.merge.dev/v1/ai-sdk
+    api_key: ''
+    env_key: MERGE_GATEWAY_API_KEY
+  meta:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Meta
+    type: openai_compatible
+    base_url: https://api.meta.ai/v1
+    api_key: ''
+    env_key: META_MODEL_API_KEY
+  minimax-cn:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: MiniMax (minimax.cn)
+    type: anthropic_compatible
+    base_url: https://api.minimax.cn/anthropic/v1
+    api_key: ''
+    env_key: MINIMAX_API_KEY
+  minimax-cn-coding-plan:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: MiniMax Token Plan (minimax.cn)
+    type: anthropic_compatible
+    base_url: https://api.minimax.cn/anthropic/v1
+    api_key: ''
+    env_key: MINIMAX_API_KEY
+  minimax-coding-plan:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: MiniMax Token Plan (minimax.io)
+    type: anthropic_compatible
+    base_url: https://api.minimax.io/anthropic/v1
+    api_key: ''
+    env_key: MINIMAX_API_KEY
+  mixlayer:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Mixlayer
+    type: openai_compatible
+    base_url: https://models.mixlayer.ai/v1
+    api_key: ''
+    env_key: MIXLAYER_API_KEY
+  moark:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Moark
+    type: openai_compatible
+    base_url: https://moark.com/v1
+    api_key: ''
+    env_key: MOARK_API_KEY
+  modal:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Modal
+    type: openai_compatible
+    base_url: https://inference.us-west.modal.direct/v1
+    api_key: ''
+    env_key: MODAL_PROXY_TOKEN
+  model-oracle-ai:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Model Oracle AI
+    type: openai_compatible
+    base_url: https://api.modeloracle.com/api/v1
+    api_key: ''
+    env_key: MODEL_ORACLE_API_KEY
+  modelis:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Modelis
+    type: openai_compatible
+    base_url: https://modelishub.com/v1
+    api_key: ''
+    env_key: MODELIS_API_KEY
+  modelscope:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: ModelScope
+    type: openai_compatible
+    base_url: https://api-inference.modelscope.cn/v1
+    api_key: ''
+    env_key: MODELSCOPE_API_KEY
+  modular:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Modular
+    type: openai_compatible
+    base_url: https://api.modular.com/v1
+    api_key: ''
+    env_key: MODULAR_API_KEY
+  moneo:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Moneo
+    type: openai_compatible
+    base_url: https://api.moneo.one/v1
+    api_key: ''
+    env_key: MONEO_API_KEY
+  moonshotai:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Moonshot AI
+    type: openai_compatible
+    base_url: https://api.moonshot.ai/v1
+    api_key: ''
+    env_key: MOONSHOT_API_KEY
+  moonshotai-cn:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Moonshot AI (China)
+    type: openai_compatible
+    base_url: https://api.moonshot.cn/v1
+    api_key: ''
+    env_key: MOONSHOT_API_KEY
+  morph:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Morph
+    type: openai_compatible
+    base_url: https://api.morphllm.com/v1
+    api_key: ''
+    env_key: MORPH_API_KEY
+  munito:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Munito AI
+    type: openai_compatible
+    base_url: https://api.munito.ai/inference/v1
+    api_key: ''
+    env_key: MUNITO_API_KEY
+  munito-eu:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Munito AI (EU)
+    type: openai_compatible
+    base_url: https://api.eu.munito.ai/inference/v1
+    api_key: ''
+    env_key: MUNITO_API_KEY
+  nan:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: NaN
+    type: openai_compatible
+    base_url: https://api.nan.builders/v1
+    api_key: ''
+    env_key: NAN_API_KEY
+  nano-gpt:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: NanoGPT
+    type: openai_compatible
+    base_url: https://nano-gpt.com/api/v1
+    api_key: ''
+    env_key: NANO_GPT_API_KEY
+  nearai:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: NEAR AI Cloud
+    type: openai_compatible
+    base_url: https://cloud-api.near.ai/v1
+    api_key: ''
+    env_key: NEARAI_API_KEY
+  nebius:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Nebius Token Factory
+    type: openai_compatible
+    base_url: https://api.tokenfactory.nebius.com/v1
+    api_key: ''
+    env_key: NEBIUS_API_KEY
+  neon:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Neon
+    type: openai_compatible
+    base_url: ${NEON_AI_GATEWAY_BASE_URL}/v1
+    api_key: ''
+    env_key: NEON_AI_GATEWAY_BASE_URL
+  neosmith:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: NeoSmith
+    type: openai_compatible
+    base_url: https://router.neosmith.ai/v1
+    api_key: ''
+    env_key: NEOSMITH_API_KEY
+  neuralwatt:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Neuralwatt
+    type: openai_compatible
+    base_url: https://api.neuralwatt.com/v1
+    api_key: ''
+    env_key: NEURALWATT_API_KEY
+  nodecode:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Nodecode
+    type: openai_compatible
+    base_url: https://api.nodecode.ai/v1
+    api_key: ''
+    env_key: NODECODE_API_KEY
+  nokeep:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: nokeep
+    type: openai_compatible
+    base_url: https://nokeep.ai/v1
+    api_key: ''
+    env_key: NOKEEP_API_KEY
+  nova:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Nova
+    type: openai_compatible
+    base_url: https://api.nova.amazon.com/v1
+    api_key: ''
+    env_key: NOVA_API_KEY
+  novita-ai:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Novita AI
+    type: openai_compatible
+    base_url: https://api.novita.ai/openai
+    api_key: ''
+    env_key: NOVITA_API_KEY
+  nvidia:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Nvidia
+    type: openai_compatible
+    base_url: https://integrate.api.nvidia.com/v1
+    api_key: ''
+    env_key: NVIDIA_API_KEY
+  oathbreaker:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Oathbreaker AI
+    type: openai_compatible
+    base_url: https://oathbreaker.ai/v1
+    api_key: ''
+    env_key: OATHBREAKER_API_KEY
+  obscurify:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Obscurify.ai
+    type: openai_compatible
+    base_url: https://obscurify.ai/v1
+    api_key: ''
+    env_key: OBSCURIFY_API_KEY
+  oci:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: OCI Generative AI
+    type: openai_compatible
+    base_url: https://inference.generativeai.us-chicago-1.oci.oraclecloud.com/openai/v1
+    api_key: ''
+    env_key: OCI_GENAI_API_KEY
+  ofox:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Ofox
+    type: openai_compatible
+    base_url: https://api.ofox.ai/v1
+    api_key: ''
+    env_key: OFOX_API_KEY
+  ollama-cloud:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Ollama Cloud
+    type: openai_compatible
+    base_url: https://ollama.com/v1
+    api_key: ''
+    env_key: OLLAMA_API_KEY
+  opencode:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: OpenCode
+    type: openai_compatible
+    base_url: https://opencode.ai/inference/openai/v1
+    api_key: ''
+    env_key: OPENCODE_API_KEY
+  opencode-go:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: OpenCode Go
+    type: openai_compatible
+    base_url: https://opencode.ai/inference/go/openai/v1
+    api_key: ''
+    env_key: OPENCODE_API_KEY
+  openreason:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: OpenReason
+    type: openai_compatible
+    base_url: https://api.openreason.app/v1
+    api_key: ''
+    env_key: OPENREASON_API_KEY
+  openrouter:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: OpenRouter
+    type: openai_compatible
+    base_url: https://openrouter.ai/api/v1
+    api_key: ''
+    env_key: OPENROUTER_API_KEY
+  opper:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Opper
+    type: openai_compatible
+    base_url: https://api.opper.ai/v3/compat
+    api_key: ''
+    env_key: OPPER_API_KEY
+  orcarouter:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: OrcaRouter
+    type: openai_compatible
+    base_url: https://api.orcarouter.ai/v1
+    api_key: ''
+    env_key: ORCAROUTER_API_KEY
+  outerlabs:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Outer Labs
+    type: openai_compatible
+    base_url: https://api.outerlabs.ai/v1
+    api_key: ''
+    env_key: OUTERLABS_API_KEY
+  ovhcloud:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: OVHcloud AI Endpoints
+    type: openai_compatible
+    base_url: https://oai.endpoints.kepler.ai.cloud.ovh.net/v1
+    api_key: ''
+    env_key: OVHCLOUD_API_KEY
+  paraloncloud:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: ParalonCloud
+    type: openai_compatible
+    base_url: https://paraloncloud.com/v1
+    api_key: ''
+    env_key: PARALONCLOUD_API_KEY
+  pareto:
+    enabled: true
+    source: catalog
+    multimodal: true
+    builtin: true
+    name: Pareto Inference
+    type: openai_compatible
+    base_url: https://api.paretoinference.com/v1
+    api_key: ''
+    env_key: PARETO_API_KEY
+  pendra:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Pendra
+    type: openai_compatible
+    base_url: https://api.pendra.ai/api/v1
+    api_key: ''
+    env_key: PENDRA_API_KEY
+  perplexity:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Perplexity
+    type: openai_compatible
+    base_url: ''
+    api_key: ''
+    env_key: PERPLEXITY_API_KEY
+  perplexity-agent:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Perplexity Agent
+    type: openai_compatible
+    base_url: https://api.perplexity.ai/v1
+    api_key: ''
+    env_key: PERPLEXITY_API_KEY
+  phala:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Phala
+    type: openai_compatible
+    base_url: https://inference.phala.com/v1
+    api_key: ''
+    env_key: PHALA_AI_API_KEY
+  phase:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Phase Router
+    type: openai_compatible
+    base_url: https://router.phase.xyz/v1
+    api_key: ''
+    env_key: PHASE_API_KEY
+  pioneer:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Pioneer
+    type: openai_compatible
+    base_url: https://api.fastino.ai/v1
+    api_key: ''
+    env_key: PIONEER_API_KEY
+  poe:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Poe
+    type: openai_compatible
+    base_url: https://api.poe.com/v1
+    api_key: ''
+    env_key: POE_API_KEY
+  poolside:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Poolside
+    type: openai_compatible
+    base_url: https://inference.poolside.ai/v1
+    api_key: ''
+    env_key: POOLSIDE_API_KEY
+  powerspring:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Powerspring
+    type: openai_compatible
+    base_url: https://api.powerspring.eu/v1
+    api_key: ''
+    env_key: POWERSPRING_API_KEY
+  primalabs:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: PrimaLabs
+    type: openai_compatible
+    base_url: https://api.primalabs.ai/v1
+    api_key: ''
+    env_key: PRIMALABS_API_KEY
+  prime:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Prime Inference
+    type: openai_compatible
+    base_url: https://api.pinference.ai/api/v1
+    api_key: ''
+    env_key: PRIME_API_KEY
+  privatemode-ai:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Privatemode
+    type: openai_compatible
+    base_url: http://localhost:8080/v1
+    api_key: ''
+    env_key: PRIVATEMODE_API_KEY
+  proxystacks:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: ProxyStacks Relay
+    type: openai_compatible
+    base_url: https://proxystacks.com/v1
+    api_key: ''
+    env_key: RELAY_API_KEY
+  qihang-ai:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: QiHang
+    type: openai_compatible
+    base_url: https://api.qhaigc.net/v1
+    api_key: ''
+    env_key: QIHANG_API_KEY
+  qiniu-ai:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Qiniu
+    type: openai_compatible
+    base_url: https://api.qnaigc.com/v1
+    api_key: ''
+    env_key: QINIU_API_KEY
+  qvac:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: QVAC
+    type: openai_compatible
+    base_url: ''
+    api_key: ''
+    env_key: QVAC_API_KEY
+  rayline:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Rayline
+    type: anthropic_compatible
+    base_url: https://api.rayline.ai/v1
+    api_key: ''
+    env_key: RAYLINE_API_KEY
+  reflection:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Reflection
+    type: openai_compatible
+    base_url: https://api.reflection.ai/openai/v1
+    api_key: ''
+    env_key: REFLECTION_API_KEY
+  refuseless:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Refuseless
+    type: openai_compatible
+    base_url: https://api.refuseless.com/v1
+    api_key: ''
+    env_key: REFUSELESS_API_KEY
+  regolo-ai:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Regolo AI
+    type: openai_compatible
+    base_url: https://api.regolo.ai/v1
+    api_key: ''
+    env_key: REGOLO_API_KEY
+  requesty:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Requesty
+    type: openai_compatible
+    base_url: https://router.requesty.ai/v1
+    api_key: ''
+    env_key: REQUESTY_API_KEY
+  respan:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Respan
+    type: openai_compatible
+    base_url: https://gateway.respan.ai/v1
+    api_key: ''
+    env_key: RESPAN_API_KEY
+  routing-run:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: routing.run
+    type: openai_compatible
+    base_url: https://api.routing.run/v1
+    api_key: ''
+    env_key: ROUTING_RUN_API_KEY
+  ruapi:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: RuAPI
+    type: openai_compatible
+    base_url: https://www.ruapi.ai/v1
+    api_key: ''
+    env_key: RUAPI_API_KEY
+  runcrate:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Runcrate
+    type: openai_compatible
+    base_url: https://api.runcrate.ai/v1
+    api_key: ''
+    env_key: RUNCRATE_API_KEY
+  runinfra:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: RunInfra
+    type: openai_compatible
+    base_url: https://api.runinfra.ai/v1
+    api_key: ''
+    env_key: RUNINFRA_GATEWAY_KEY
+  sagg:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: SAGG
+    type: openai_compatible
+    base_url: https://api.privatedeskai.com/v1
+    api_key: ''
+    env_key: SAGG_API_KEY
+  sakana:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Sakana AI
+    type: openai_compatible
+    base_url: https://api.sakana.ai/v1
+    api_key: ''
+    env_key: SAKANA_API_KEY
+  salad-cloud:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: SaladCloud AI Gateway
+    type: openai_compatible
+    base_url: ''
+    api_key: ''
+    env_key: SALAD_CLOUD_API_KEY
+  sambanova:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: SambaNova
+    type: openai_compatible
+    base_url: https://api.sambanova.ai/v1
+    api_key: ''
+    env_key: SAMBANOVA_API_KEY
+  sandbase:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: SandBase
+    type: openai_compatible
+    base_url: https://api.sandbase.ai/v1
+    api_key: ''
+    env_key: SANDBASE_API_KEY
+  sap-ai-core:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: SAP AI Core
+    type: openai_compatible
+    base_url: ''
+    api_key: ''
+    env_key: AICORE_SERVICE_KEY
+  sarvam:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Sarvam AI
+    type: openai_compatible
+    base_url: https://api.sarvam.ai/v2
+    api_key: ''
+    env_key: SARVAM_API_KEY
+  saygm:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: SayGM
+    type: openai_compatible
+    base_url: https://api.saygm.com/v1
+    api_key: ''
+    env_key: SAYGM_API_KEY
+  scaleway:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Scaleway
+    type: openai_compatible
+    base_url: https://api.scaleway.ai/v1
+    api_key: ''
+    env_key: SCALEWAY_API_KEY
+  scnet-token-plan:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: SCNet Token Plan
+    type: openai_compatible
+    base_url: https://api.scnet.cn/api/llm/v1
+    api_key: ''
+    env_key: SCNET_API_KEY
+  scx-ai:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: SCX.ai
+    type: openai_compatible
+    base_url: https://api.scx.ai/v1
+    api_key: ''
+    env_key: SCX_API_KEY
+  sensenova:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: SenseNova (China)
+    type: openai_compatible
+    base_url: https://token.sensenova.cn/v1
+    api_key: ''
+    env_key: SENSENOVA_API_KEY
+  siliconflow:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: SiliconFlow
+    type: openai_compatible
+    base_url: https://api.siliconflow.com/v1
+    api_key: ''
+    env_key: SILICONFLOW_API_KEY
+  siliconflow-cn:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: SiliconFlow (China)
+    type: openai_compatible
+    base_url: https://api.siliconflow.cn/v1
+    api_key: ''
+    env_key: SILICONFLOW_CN_API_KEY
+  snowflake-cortex:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Snowflake Cortex
+    type: openai_compatible
+    base_url: https://${SNOWFLAKE_ACCOUNT}.snowflakecomputing.com/api/v2/cortex/v1
+    api_key: ''
+    env_key: SNOWFLAKE_ACCOUNT
+  sokkan:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: SOKKAN Router
+    type: openai_compatible
+    base_url: https://router.sokkan.ch/v1
+    api_key: ''
+    env_key: SOKKAN_API_KEY
+  sparrowcodes:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: SparrowCodes
+    type: openai_compatible
+    base_url: https://api.sparrowcodes.com/v1
+    api_key: ''
+    env_key: SPARROWCODES_API_KEY
+  stackit:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: STACKIT
+    type: openai_compatible
+    base_url: https://api.openai-compat.model-serving.eu01.onstackit.cloud/v1
+    api_key: ''
+    env_key: STACKIT_API_KEY
+  standardcompute:
+    enabled: true
+    source: catalog
+    multimodal: true
+    builtin: true
+    name: Standard Compute
+    type: openai_compatible
+    base_url: https://api.stdcmpt.com/v1
+    api_key: ''
+    env_key: STANDARDCOMPUTE_API_KEY
+  steadyrouter:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: SteadyRouter
+    type: openai_compatible
+    base_url: https://api.steadyrouter.com/v1
+    api_key: ''
+    env_key: STEADYROUTER_API_KEY
+  stepfun-ai:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: StepFun (Global)
+    type: openai_compatible
+    base_url: https://api.stepfun.ai/v1
+    api_key: ''
+    env_key: STEPFUN_API_KEY
+  stepfun-ai-step-plan:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: StepFun Step Plan (Global)
+    type: openai_compatible
+    base_url: https://api.stepfun.ai/step_plan/v1
+    api_key: ''
+    env_key: STEPFUN_API_KEY
+  stepfun-step-plan:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: StepFun Step Plan (China)
+    type: openai_compatible
+    base_url: https://api.stepfun.com/step_plan/v1
+    api_key: ''
+    env_key: STEPFUN_API_KEY
+  stepping-stone:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: stepping stone AG
+    type: openai_compatible
+    base_url: https://llm.stoney-cloud.com/v1
+    api_key: ''
+    env_key: STONEY_API_KEY
+  subconscious:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Subconscious
+    type: anthropic_compatible
+    base_url: https://api.subconscious.dev/v1
+    api_key: ''
+    env_key: SUBCONSCIOUS_API_KEY
+  submodel:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: submodel
+    type: openai_compatible
+    base_url: https://llm.submodel.ai/v1
+    api_key: ''
+    env_key: SUBMODEL_INSTAGEN_ACCESS_KEY
+  subq:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: SubQ
+    type: openai_compatible
+    base_url: https://api.subq.ai/v1
+    api_key: ''
+    env_key: SUBQ_API_KEY
+  superbot-gg:
+    enabled: true
+    source: catalog
+    multimodal: true
+    builtin: true
+    name: superbot
+    type: openai_compatible
+    base_url: https://api.superbot.gg/v1
+    api_key: ''
+    env_key: SUPERBOT_API_KEY
+  synthetic:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Synthetic
+    type: openai_compatible
+    base_url: https://api.synthetic.new/openai/v1
+    api_key: ''
+    env_key: SYNTHETIC_API_KEY
+  synthorai:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Synthorai
+    type: openai_compatible
+    base_url: https://synthorai.io/v1
+    api_key: ''
+    env_key: SYNTHORAI_API_KEY
+  teamorouter:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: TeamoRouter
+    type: openai_compatible
+    base_url: https://api.teamorouter.com/v1
+    api_key: ''
+    env_key: TEAMOROUTER_API_KEY
+  teapot-router:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Teapot Router
+    type: openai_compatible
+    base_url: https://api.teapotrouter.com/v1
+    api_key: ''
+    env_key: TEAPOT_ROUTER_API_KEY
+  tencent-coding-plan:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Tencent Coding Plan (China)
+    type: openai_compatible
+    base_url: https://api.lkeap.cloud.tencent.com/coding/v3
+    api_key: ''
+    env_key: TENCENT_CODING_PLAN_API_KEY
+  tencent-token-plan:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Tencent Token Plan
+    type: openai_compatible
+    base_url: https://tokenhub.tencentmaas.com/plan/v3
+    api_key: ''
+    env_key: TENCENT_TOKEN_PLAN_API_KEY
+  tencent-token-plan-intl:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Tencent Token Plan (International)
+    type: openai_compatible
+    base_url: https://tokenhub-intl.tencentcloudmaas.com/plan/v3
+    api_key: ''
+    env_key: TENCENT_TOKEN_PLAN_API_KEY
+  tencent-tokenhub:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Tencent TokenHub
+    type: openai_compatible
+    base_url: https://tokenhub.tencentmaas.com/v1
+    api_key: ''
+    env_key: TENCENT_TOKENHUB_API_KEY
+  tensorx:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: TensorX
+    type: openai_compatible
+    base_url: https://api.tensorx.ai/v1
+    api_key: ''
+    env_key: TENSORX_API_KEY
+  tenstorrent:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Tenstorrent
+    type: openai_compatible
+    base_url: https://console.tenstorrent.com/v1
+    api_key: ''
+    env_key: TENSTORRENT_API_KEY
+  the-grid-ai:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: The Grid AI
+    type: openai_compatible
+    base_url: https://api.thegrid.ai/v1
+    api_key: ''
+    env_key: THEGRID_API_KEY
+  therouter:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: TheRouter
+    type: openai_compatible
+    base_url: https://api.therouter.ai/v1
+    api_key: ''
+    env_key: THEROUTER_API_KEY
+  thinkingmachines:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Thinking Machines
+    type: anthropic_compatible
+    base_url: https://tinker.thinkingmachines.dev/services/tinker-prod/anthropic/api/v1
+    api_key: ''
+    env_key: TINKER_API_KEY
+  tinfoil:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Tinfoil
+    type: openai_compatible
+    base_url: https://inference.tinfoil.sh/v1
+    api_key: ''
+    env_key: TINFOIL_API_KEY
+  toapis:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: ToAPIs
+    type: openai_compatible
+    base_url: https://toapis.com/v1
+    api_key: ''
+    env_key: TOAPIS_API_KEY
+  togetherai:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Together AI
+    type: openai_compatible
+    base_url: ''
+    api_key: ''
+    env_key: TOGETHER_API_KEY
+  tokengo:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: TokenGo
+    type: openai_compatible
+    base_url: https://api.tokengo.com/v1
+    api_key: ''
+    env_key: TOKENGO_API_KEY
+  tokenharbor:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Token Harbor
+    type: openai_compatible
+    base_url: https://tokenharbor.ai/v1
+    api_key: ''
+    env_key: TOKENHARBOR_API_KEY
+  tokenify:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Tokenify
+    type: openai_compatible
+    base_url: https://api.tokenify.dev/v1
+    api_key: ''
+    env_key: TOKENIFY_API_KEY
+  tokenlab:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: TokenLab
+    type: openai_compatible
+    base_url: https://api.tokenlab.sh/v1
+    api_key: ''
+    env_key: TOKENLAB_API_KEY
+  tokenrouter:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: TokenRouter
+    type: openai_compatible
+    base_url: https://api.tokenrouter.com/v1
+    api_key: ''
+    env_key: TOKENROUTER_API_KEY
+  tokenwatt:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: TokenWatt
+    type: openai_compatible
+    base_url: https://api.tokenwatt.io/v1
+    api_key: ''
+    env_key: TOKENWATT_API_KEY
+  trustedrouter:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: TrustedRouter
+    type: openai_compatible
+    base_url: https://api.trustedrouter.com/v1
+    api_key: ''
+    env_key: TRUSTEDROUTER_API_KEY
+  trustedtokens:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: TrustedTokens
+    type: openai_compatible
+    base_url: https://api.trustedtokens.eu/v1
+    api_key: ''
+    env_key: TRUSTEDTOKENS_API_KEY
+  umans-ai:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Umans AI
+    type: openai_compatible
+    base_url: https://api.code.umans.ai/v1
+    api_key: ''
+    env_key: UMANS_AI_API_KEY
+  umans-ai-coding-plan:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Umans AI Coding Plan
+    type: openai_compatible
+    base_url: https://api.code.umans.ai/v1
+    api_key: ''
+    env_key: UMANS_AI_CODING_PLAN_API_KEY
+  unbiased:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Pareto by Unbiased
+    type: openai_compatible
+    base_url: https://api.unbiased.ai/v1
+    api_key: ''
+    env_key: UNBIASED_API_KEY
+  uncensuredai:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: UncensuredAI
+    type: openai_compatible
+    base_url: https://uncensuredai.com/v1
+    api_key: ''
+    env_key: UNCENSURED_API_KEY
+  unorouter:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: UnoRouter
+    type: openai_compatible
+    base_url: https://api.unorouter.com/v1
+    api_key: ''
+    env_key: UNOROUTER_API_KEY
+  unrestricted:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Unrestricted
+    type: openai_compatible
+    base_url: https://api.unrestricted.sh/v1
+    api_key: ''
+    env_key: UNRESTRICTED_API_KEY
+  uplinkswitch:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: UplinkSwitch
+    type: openai_compatible
+    base_url: https://api.uplinkswitch.com/v1
+    api_key: ''
+    env_key: UPLINKSWITCH_API_KEY
+  upstage:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Upstage
+    type: openai_compatible
+    base_url: https://api.upstage.ai/v1/solar
+    api_key: ''
+    env_key: UPSTAGE_API_KEY
+  vancine:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Vancine
+    type: openai_compatible
+    base_url: https://vancine.com/v1
+    api_key: ''
+    env_key: VANCINE_API_KEY
+  venice:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Venice AI
+    type: openai_compatible
+    base_url: ''
+    api_key: ''
+    env_key: VENICE_API_KEY
+  vercel:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Vercel AI Gateway
+    type: openai_compatible
+    base_url: ''
+    api_key: ''
+    env_key: AI_GATEWAY_API_KEY
+  verda:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Verda
+    type: openai_compatible
+    base_url: https://inference.verda.com/v1
+    api_key: ''
+    env_key: VERDA_INFERENCE_API_KEY
+  vispark:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Vispark
+    type: openai_compatible
+    base_url: https://api.lab.vispark.in/v1
+    api_key: ''
+    env_key: VISPARK_LAB_API_KEY
+  vivgrid:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Vivgrid
+    type: openai_compatible
+    base_url: https://api.vivgrid.com/v1
+    api_key: ''
+    env_key: VIVGRID_API_KEY
+  volcengine:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Volcengine Ark
+    type: openai_compatible
+    base_url: https://ark.cn-beijing.volces.com/api/v3
+    api_key: ''
+    env_key: ARK_API_KEY
+  volcengine-coding-plan:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Volcengine Ark Coding Plan
+    type: openai_compatible
+    base_url: https://ark.cn-beijing.volces.com/api/coding/v3
+    api_key: ''
+    env_key: ARK_CODING_PLAN_API_KEY
+  vultr:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Vultr
+    type: openai_compatible
+    base_url: https://api.vultrinference.com/v1
+    api_key: ''
+    env_key: VULTR_API_KEY
+  wafer.ai:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Wafer
+    type: openai_compatible
+    base_url: https://pass.wafer.ai/v1
+    api_key: ''
+    env_key: WAFER_API_KEY
+  wallaby:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Wallaby
+    type: openai_compatible
+    base_url: https://api.wallabytoken.com/v1
+    api_key: ''
+    env_key: WALLABY_API_KEY
+  wally:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Wally
+    type: openai_compatible
+    base_url: https://inference.runanywhere.ai/v1
+    api_key: ''
+    env_key: WALLY_API_KEY
+  wandb:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: CoreWeave
+    type: openai_compatible
+    base_url: https://api.inference.wandb.ai/v1
+    api_key: ''
+    env_key: WANDB_API_KEY
+  watsonx:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: watsonx.ai
+    type: openai_compatible
+    base_url: ''
+    api_key: ''
+    env_key: WATSONX_AI_APIKEY
+  watt:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Watt Cloud
+    type: openai_compatible
+    base_url: https://api.watt-cloud.com/v1
+    api_key: ''
+    env_key: WATT_API_KEY
+  xiaomi:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Xiaomi
+    type: openai_compatible
+    base_url: https://api.xiaomimimo.com/v1
+    api_key: ''
+    env_key: XIAOMI_API_KEY
+  xiaomi-token-plan-ams:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Xiaomi Token Plan (Europe)
+    type: openai_compatible
+    base_url: https://token-plan-ams.xiaomimimo.com/v1
+    api_key: ''
+    env_key: XIAOMI_API_KEY
+  xiaomi-token-plan-cn:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Xiaomi Token Plan (China)
+    type: openai_compatible
+    base_url: https://token-plan-cn.xiaomimimo.com/v1
+    api_key: ''
+    env_key: XIAOMI_API_KEY
+  xiaomi-token-plan-sgp:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Xiaomi Token Plan (Singapore)
+    type: openai_compatible
+    base_url: https://token-plan-sgp.xiaomimimo.com/v1
+    api_key: ''
+    env_key: XIAOMI_API_KEY
+  xpersona:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Xpersona
+    type: openai_compatible
+    base_url: https://www.xpersona.co/v1
+    api_key: ''
+    env_key: XPERSONA_API_KEY
+  xxapi:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: xxapi
+    type: openai_compatible
+    base_url: https://xxapi.ai/v1
+    api_key: ''
+    env_key: XXAPI_API_KEY
+  zai:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Z.AI
+    type: openai_compatible
+    base_url: https://api.z.ai/api/paas/v4
+    api_key: ''
+    env_key: ZHIPU_API_KEY
+  zai-coding-plan:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Z.AI Coding Plan
+    type: openai_compatible
+    base_url: https://api.z.ai/api/coding/paas/v4
+    api_key: ''
+    env_key: ZHIPU_API_KEY
+  zeldoc:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Zeldoc
+    type: openai_compatible
+    base_url: https://api.zeldoc.ai/v1
+    api_key: ''
+    env_key: ZELDOC_API_KEY
+  zenifra:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Zenifra
+    type: openai_compatible
+    base_url: https://ai.zenifra.com/v1
+    api_key: ''
+    env_key: ZENIFRA_AI_API_KEY
+  zenmux:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: ZenMux
+    type: openai_compatible
+    base_url: https://zenmux.ai/api/v1
+    api_key: ''
+    env_key: ZENMUX_API_KEY
+  zerogpu:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: ZeroGPU
+    type: openai_compatible
+    base_url: https://api.zerogpu.ai/v1
+    api_key: ''
+    env_key: ZEROGPU_API_KEY
+  zhipuai:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Zhipu AI
+    type: openai_compatible
+    base_url: https://open.bigmodel.cn/api/paas/v4
+    api_key: ''
+    env_key: ZHIPU_API_KEY
+  zhipuai-coding-plan:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Zhipu AI Coding Plan
+    type: openai_compatible
+    base_url: https://open.bigmodel.cn/api/coding/paas/v4
+    api_key: ''
+    env_key: ZHIPU_API_KEY
+  zro:
+    enabled: true
+    source: catalog
+    multimodal: false
+    builtin: true
+    name: Zro
+    type: openai_compatible
+    base_url: https://zro.moonmath.ai/v1
+    api_key: ''
+    env_key: ZRO_API_KEY
