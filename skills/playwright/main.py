@@ -351,8 +351,9 @@ def _get_browser_version(executable_path: str) -> Optional[str]:
                 if os.name == "nt"
                 else {}
             )
+            escaped_path = executable_path.replace('/', '\\\\')
             result = subprocess.run(
-                ["wmic", "datafile", "where", f"name='{executable_path.replace('/', '\\\\')}'", "get", "Version"],
+                ["wmic", "datafile", "where", f"name='{escaped_path}'", "get", "Version"],
                 capture_output=True,
                 text=True,
                 timeout=5,

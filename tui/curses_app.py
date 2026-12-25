@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from aacode.utils.token_usage import cache_hit_rate, format_cost, format_tokens
+from aacode.tui.session_replay import load_session_replay, ReplayResult
 
 
 def curses_key_up():
@@ -191,6 +192,54 @@ class TuiApp:
         self._add_system(
             "AACode TUI — type a task and press Enter. /help for commands, Esc cancels, Ctrl+C exits."
         )
+        if session:
+            self.load_session_history(session, clear=True)
+
+    # ── session history replay ────────────────────────────────────
+    def load_session_history(self, session_id: str, *, clear: bool = True) -> ReplayResult:
+        result = load_session_replay(self.project, session_id)
+        if result.error:
+            self._add_error(f"Could not resume session {session_id}: {result.error}")
+            self.session_id = session_id
+            return result
+        if clear:
+            self.blocks = []
+            self.current_assistant = None
+            self.current_thinking = None
+            self.tool_blocks = {}
+            self.scroll = 0
+        self.session_id = session_id
+        count_text = f" · {result.total_messages} messages" if result.total_messages else ""
+        self._add_system(f"Resumed session {session_id}{count_text}")
+        for entry in result.entries:
+            kind = entry.get("kind")
+            if kind == "user":
+                self._add_user(str(entry.get("text") or ""))
+            elif kind == "assistant":
+                self.blocks.append(Block(kind="assistant", text=str(entry.get("text") or "")))
+            elif kind == "thinking":
+                self.blocks.append(Block(kind="thinking", text=str(entry.get("text") or "")))
+            elif kind == "tool":
+                call_id = str(entry.get("call_id") or "")
+                block = Block(
+                    kind="tool",
+                    tool=str(entry.get("tool") or "tool"),
+                    call_id=call_id,
+                    status=str(entry.get("status") or "success"),
+                    text=str(entry.get("text") or ""),
+                )
+                self.blocks.append(block)
+                if call_id:
+                    self.tool_blocks[call_id] = block
+        self.scroll = 0
+        return result
+
+    def _resume_session(self, session_id: str) -> bool:
+        if self.worker.running():
+            self._add_system("A task is already running. Press Esc to cancel it first.")
+            return False
+        result = self.load_session_history(session_id, clear=True)
+        return not bool(result.error)
 
     # ── blocks ────────────────────────────────────────────────────
     def _add_system(self, text: str) -> None:
@@ -545,8 +594,7 @@ class TuiApp:
             selected = items[min(self.panel.get("selected", 0), len(items) - 1)]
             action = selected.get("action")
             if action == "resume" and selected.get("id"):
-                self.session_id = selected["id"]
-                self._add_system(f"Next task will resume session {self.session_id}.")
+                self._resume_session(selected["id"])
                 self._close_panel()
             elif action == "model" and selected.get("id"):
                 self.model = selected["id"]
@@ -602,8 +650,7 @@ class TuiApp:
             self._open_sessions_panel()
         elif cmd == "/resume":
             if len(parts) > 1:
-                self.session_id = parts[1]
-                self._add_system(f"Next task will resume session {self.session_id}.")
+                self._resume_session(parts[1])
             else:
                 self._open_sessions_panel()
         elif cmd == "/providers":

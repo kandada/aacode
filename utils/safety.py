@@ -14,7 +14,7 @@ import re
 import shlex
 import sys
 from pathlib import Path
-from typing import Dict, List, Tuple, Set, Any, Union
+from typing import Dict, List, Tuple, Set, Any, Union, Optional
 import ast
 from aacode.i18n import t
 
@@ -946,18 +946,24 @@ class SafetyGuard:
                 "/Library",  # macOS 库
             ]
 
-            # 检查原始路径和解析后的路径
+            # 检查路径是否真的位于允许目录下（不能用前缀 startswith，
+            # 否则 /tmp_evil 会被误判为 /tmp）。同时保留对原始路径的检查，
+            # 兼容直接调用 is_safe_path("/etc/hosts") 的语义。
+            def _within(candidate: Path, base: Path) -> bool:
+                try:
+                    candidate.relative_to(base)
+                    return True
+                except ValueError:
+                    return False
+
             for allowed_path in allowed_system_paths:
-                if str(resolved).startswith(allowed_path) or path_str.startswith(
-                    allowed_path
-                ):
+                base = Path(allowed_path)
+                if _within(Path(path_str), base) or _within(resolved, base):
                     return True
 
             # 4. 允许用户主目录访问（只读）
-            user_home = str(Path.home())
-            if str(resolved).startswith(user_home):
-                # 检查是否是危险操作（如删除用户主目录）
-                # 这里只做基本检查，具体操作在check_command中检查
+            home = Path.home()
+            if _within(Path(path_str), home) or _within(resolved, home.resolve()):
                 return True
 
             # 5. 默认拒绝其他项目目录外的访问
@@ -1096,6 +1102,16 @@ class SafetyGuard:
                 pass
 
         return False
+
+    def _path_within_project(self, target: str) -> bool:
+        try:
+            candidate = Path(target)
+            if not candidate.is_absolute():
+                candidate = Path.cwd() / candidate
+            candidate.resolve().relative_to(Path(self.project_root).resolve())
+            return True
+        except (ValueError, OSError, TypeError):
+            return False
 
     def _exists_on_path(self, cmd_name: str) -> Optional[str]:
         """检查命令是否存在于系统 PATH 中（带缓存）"""
@@ -2087,8 +2103,8 @@ class SafetyGuard:
                             try:
                                 # 解析目标路径
                                 if target_path.startswith("/"):
-                                    # 绝对路径
-                                    if not target_path.startswith(self.project_root):
+                                    # 绝对路径：必须按路径边界判断，不能用字符串前缀
+                                    if not self._path_within_project(target_path):
                                         dangerous_targets.append(target_path)
                                 else:
                                     # 相对路径，检查是否包含路径遍历
@@ -2203,9 +2219,7 @@ class SafetyGuard:
                     # 严格模式：检查是否尝试修改系统文件权限
                     if len(parts) > 1:
                         for part in parts[1:]:
-                            if part.startswith("/") and not part.startswith(
-                                self.project_root
-                            ):
+                            if part.startswith("/") and not self._path_within_project(part):
                                 return {
                                     "allowed": False,
                                         "reason": f"{cmd_name} command cannot modify file permissions outside project directory",

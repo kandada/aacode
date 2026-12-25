@@ -85,13 +85,24 @@ def _load_tiktoken_encoding():
 def _ensure_iso_timestamp(ts: Any) -> str:
     """统一时间戳为 ISO 8601 字符串（如 "2026-05-28T09:16:11"），兼容旧版 float。
 
-    反序列化时调用，确保内存中全用统一格式。
+    反序列化时调用，确保内存中全用统一格式。损坏/越界时间戳不能中断
+    整个索引加载，统一降级为空字符串。
     """
     if ts is None:
         return ""
     if isinstance(ts, (int, float)):
-        return datetime.fromtimestamp(ts).isoformat(timespec='seconds')
+        try:
+            return datetime.fromtimestamp(ts).isoformat(timespec='seconds')
+        except (ValueError, TypeError, OverflowError, OSError):
+            return ""
     return str(ts)
+
+
+def _is_safe_session_id(session_id: Any) -> bool:
+    """Reject ids that could escape the sessions directory."""
+    if not isinstance(session_id, str) or not session_id:
+        return False
+    return not any(part in session_id for part in ("/", "\\", "\x00", ".."))
 
 
 def _timestamp_sort_key(ts: Any) -> float:
@@ -214,6 +225,11 @@ class SessionManager:
         # 加载会话索引
         self._load_sessions_index()
 
+    def _session_file(self, session_id: str) -> Optional[Path]:
+        if not _is_safe_session_id(session_id):
+            return None
+        return self.sessions_dir / f"{session_id}.json"
+
     def _load_sessions_index(self):
         """加载会话索引"""
         index_file = self.sessions_dir / "sessions_index.json"
@@ -222,7 +238,11 @@ class SessionManager:
                 with open(index_file, "r", encoding="utf-8") as f:
                     data = json.load(f)
                     allowed = set(SessionSummary.__dataclass_fields__.keys())
+                    if not isinstance(data, dict):
+                        return
                     for session_id, session_data in data.items():
+                        if not _is_safe_session_id(session_id):
+                            continue
                         if not isinstance(session_data, dict):
                             continue
                         # Old indexes may predate task_count/title/status or
@@ -245,6 +265,17 @@ class SessionManager:
                                 session_data[key] = int(session_data.get(key) or 0)
                             except (TypeError, ValueError):
                                 session_data[key] = 0
+                        for key in ("last_context_tokens",):
+                            try:
+                                session_data[key] = max(0, int(session_data.get(key) or 0))
+                            except (TypeError, ValueError):
+                                session_data[key] = 0
+                        for key in ("cache_hit_rate", "total_cost"):
+                            try:
+                                value = float(session_data.get(key) or 0.0)
+                                session_data[key] = value if value == value else 0.0
+                            except (TypeError, ValueError):
+                                session_data[key] = 0.0
                         # 兼容旧版 float 时间戳，反序列化时统一转为 ISO 8601 字符串
                         session_data["created_at"] = _ensure_iso_timestamp(session_data.get("created_at", ""))
                         session_data["last_activity"] = _ensure_iso_timestamp(session_data.get("last_activity", ""))
@@ -493,9 +524,12 @@ class SessionManager:
         if not target_session_id:
             return []
 
-        # 如果不是当前会话，加载它
+        # 如果不是当前会话，加载它；加载失败必须返回空，不能误用当前会话内容
+        if not _is_safe_session_id(target_session_id):
+            return []
         if target_session_id != self.current_session_id:
-            await self._load_session(target_session_id)
+            if not await self._load_session(target_session_id):
+                return []
 
         messages = []
         for msg in self.current_messages:
@@ -594,7 +628,9 @@ class SessionManager:
         if not self.current_session_id:
             return
 
-        session_file = self.sessions_dir / f"{self.current_session_id}.json"
+        session_file = self._session_file(self.current_session_id)
+        if session_file is None:
+            return
 
         current_summary = self.sessions_index.get(self.current_session_id)
         session_data = {
@@ -642,8 +678,8 @@ class SessionManager:
           通过 get_messages(include_system=False) 过滤，不会传给 LLM；
           通过 _compact_context 被归类为 system_msgs 保留但无实际影响。
         """
-        session_file = self.sessions_dir / f"{session_id}.json"
-        if not session_file.exists():
+        session_file = self._session_file(session_id)
+        if session_file is None or not session_file.exists():
             return False
 
         try:
@@ -732,7 +768,7 @@ class SessionManager:
 
     async def switch_session(self, session_id: str) -> bool:
         """切换到指定会话"""
-        if session_id not in self.sessions_index:
+        if not _is_safe_session_id(session_id) or session_id not in self.sessions_index:
             return False
 
         # 保存当前会话
@@ -750,12 +786,12 @@ class SessionManager:
 
     async def delete_session(self, session_id: str) -> bool:
         """删除会话"""
-        if session_id not in self.sessions_index:
+        if not _is_safe_session_id(session_id) or session_id not in self.sessions_index:
             return False
 
         # 删除会话文件
-        session_file = self.sessions_dir / f"{session_id}.json"
-        if session_file.exists():
+        session_file = self._session_file(session_id)
+        if session_file is not None and session_file.exists():
             session_file.unlink()
 
         # 从索引中删除
@@ -771,7 +807,7 @@ class SessionManager:
 
     async def archive_session(self, session_id: str) -> bool:
         """归档会话"""
-        if session_id not in self.sessions_index:
+        if not _is_safe_session_id(session_id) or session_id not in self.sessions_index:
             return False
 
         # 更新状态
@@ -779,6 +815,14 @@ class SessionManager:
         self._save_sessions_index()
 
         return True
+
+    @staticmethod
+    def _coerce_positive_int(value: Any, fallback: int = 0) -> int:
+        try:
+            number = int(value)
+            return number if number > 0 else fallback
+        except (TypeError, ValueError, OverflowError):
+            return fallback
 
     async def get_session(self, session_id: Optional[str] = None) -> Dict[str, Any]:
         """获取会话详细信息"""
@@ -789,8 +833,8 @@ class SessionManager:
             return {}
 
         # 加载会话数据
-        session_file = self.sessions_dir / f"{session_id}.json"
-        if not session_file.exists():
+        session_file = self._session_file(session_id)
+        if session_file is None or not session_file.exists():
             return {}
 
         try:
@@ -816,12 +860,12 @@ class SessionManager:
             "title": session_summary.get("title") or (indexed.title if indexed else ""),
             "messages": messages,
             "total_messages": (
-                int(file_total_messages)
+                self._coerce_positive_int(file_total_messages, len(raw_messages))
                 if file_total_messages not in (None, 0, "0")
                 else (indexed.total_messages if indexed else len(raw_messages))
             ),
             "total_tokens": (
-                int(file_total_tokens)
+                self._coerce_positive_int(file_total_tokens, computed_tokens)
                 if file_total_tokens not in (None, 0, "0")
                 else (indexed.total_tokens if indexed and indexed.total_tokens > 0 else computed_tokens)
             ),
@@ -838,8 +882,8 @@ class SessionManager:
             return 0
 
         # 加载会话数据
-        session_file = self.sessions_dir / f"{session_id}.json"
-        if not session_file.exists():
+        session_file = self._session_file(session_id)
+        if session_file is None or not session_file.exists():
             return 0
 
         try:
@@ -847,7 +891,10 @@ class SessionManager:
                 session_data = json.load(f)
             stored = session_data.get("total_tokens")
             if stored not in (None, 0, "0"):
-                return int(stored)
+                try:
+                    return max(0, int(stored))
+                except (TypeError, ValueError, OverflowError):
+                    pass
             raw_messages = session_data.get("structured_messages") or session_data.get("messages") or []
             return self._sum_raw_message_tokens(raw_messages)
         except Exception:
@@ -888,8 +935,8 @@ class SessionManager:
             return {}
 
         # 加载会话数据
-        session_file = self.sessions_dir / f"{self.current_session_id}.json"
-        if not session_file.exists():
+        session_file = self._session_file(self.current_session_id)
+        if session_file is None or not session_file.exists():
             return {}
 
         try:
@@ -908,12 +955,12 @@ class SessionManager:
             "session_id": self.current_session_id,
             "title": session_summary.get("title") or (indexed.title if indexed else ""),
             "total_messages": (
-                int(session_summary["total_messages"])
+                self._coerce_positive_int(session_summary.get("total_messages"), len(raw_messages))
                 if session_summary.get("total_messages") not in (None, 0, "0")
                 else (indexed.total_messages if indexed else len(raw_messages))
             ),
             "total_tokens": (
-                int(session_summary["total_tokens"])
+                self._coerce_positive_int(session_summary.get("total_tokens"), computed_tokens)
                 if session_summary.get("total_tokens") not in (None, 0, "0")
                 else (indexed.total_tokens if indexed and indexed.total_tokens > 0 else computed_tokens)
             ),

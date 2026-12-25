@@ -19,8 +19,10 @@ import sys
 
 if __package__ in (None, ""):
     from config import settings
+    from tools.atomic_tools import _shell_error_meta
 else:
     from ..config import settings
+    from .atomic_tools import _shell_error_meta
 
 
 def _no_window_kwargs() -> dict:

@@ -28,7 +28,7 @@ python3 init.py
 
 创建 `.env` 文件：
 ```bash
-LLM_API_KEY=sk-ffc8aaccab294f7fa95e9592ddf99e6a
+LLM_API_KEY=sk-your-api-key
 LLM_API_URL=https://api.deepseek.com/v1
 LLM_MODEL_NAME=deepseek-chat
 SEARCHXNG_URL=http://192.168.0.106:8081

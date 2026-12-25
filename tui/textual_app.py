@@ -39,6 +39,7 @@ from aacode.utils.env_loader import load_env_files
 from aacode.utils.token_usage import cache_hit_rate, format_cost, format_tokens
 
 from .curses_app import Worker
+from .session_replay import load_session_replay, ReplayResult
 
 ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
 
@@ -850,6 +851,8 @@ class TuiApp(App[None]):
         attach_menu.can_focus = False
         self.query_one("#attach-chips", Static).display = False
         self.query_one("#prompt", Composer).focus()
+        if self.session_id:
+            await self.load_session_history(self.session_id, clear=True)
         self._event_task = asyncio.create_task(self._event_loop())
         self.set_interval(0.08, self._tick)
 
@@ -983,6 +986,67 @@ class TuiApp(App[None]):
             self._thinking_label.update(Text("Thinking", style="italic #6e7681"))
         for card in self.query(ToolCard):
             card.stop()
+
+    # ── session history replay ──────────────────────────────────
+    async def _clear_transcript_for_history(self) -> None:
+        await self.transcript.remove_children()
+        self._splash = None
+        self._splash_title = None
+        self._launch_widget = None
+        self._assistant_widget = None
+        self._thinking_widget = None
+        self._thinking_label = None
+        self._tool_cards.clear()
+        self._progress_cards.clear()
+        self._assistant_streaming = False
+        self._thinking_streaming = False
+        self._active_tool = ""
+        self._phase = ""
+        self._follow_output = True
+
+    async def load_session_history(self, session_id: str, *, clear: bool = True) -> ReplayResult:
+        result = await asyncio.to_thread(load_session_replay, self.project, session_id)
+        if result.error:
+            await self._add_error(f"Could not resume session {session_id}: {result.error}")
+            self.session_id = session_id
+            self._refresh_header()
+            return result
+        if clear:
+            await self._clear_transcript_for_history()
+        self.session_id = session_id
+        self._refresh_header()
+        count_text = f" · {result.total_messages} messages" if result.total_messages else ""
+        await self._add_notice(f"Resumed session {session_id}{count_text}")
+        for entry in result.entries:
+            kind = entry.get("kind")
+            if kind == "user":
+                await self._add_user(str(entry.get("text") or ""))
+            elif kind == "assistant":
+                await self.transcript.mount(
+                    Markdown(str(entry.get("text") or ""), classes="msg-assistant")
+                )
+            elif kind == "thinking":
+                label = Static(Text("Thinking", style="italic #6e7681"), classes="thinking-label")
+                widget = Markdown(str(entry.get("text") or ""), classes="msg-thinking")
+                label.display = self.show_thinking
+                widget.display = self.show_thinking
+                await self.transcript.mount(label)
+                await self.transcript.mount(widget)
+            elif kind == "tool":
+                card = ToolCard(str(entry.get("tool") or "tool"), str(entry.get("call_id") or ""))
+                card.update_status(str(entry.get("status") or "success"))
+                card.set_output(str(entry.get("text") or ""))
+                card.display = self.show_tools
+                await self.transcript.mount(card)
+        self._scroll_end(force=True)
+        return result
+
+    async def _resume_session(self, session_id: str) -> bool:
+        if self.worker.running():
+            await self._add_notice("A task is already running. Press Esc to cancel it first.")
+            return False
+        result = await self.load_session_history(session_id, clear=True)
+        return not bool(result.error)
 
     # ── entries ──────────────────────────────────────────────────
     async def _add_user(self, text: str) -> None:
@@ -1727,9 +1791,7 @@ class TuiApp(App[None]):
             self.action_sessions()
         elif cmd == "/resume":
             if len(parts) > 1:
-                self.session_id = parts[1]
-                self._refresh_header()
-                await self._add_notice(f"Next task will resume session {self.session_id}.")
+                await self._resume_session(parts[1])
             else:
                 self.action_sessions()
         elif cmd == "/attach":
@@ -1848,9 +1910,7 @@ class TuiApp(App[None]):
 
     async def _sessions_chosen(self, chosen: Optional[str]) -> None:
         if chosen:
-            self.session_id = chosen
-            self._refresh_header()
-            await self._add_notice(f"Next task will resume session {chosen}.")
+            await self._resume_session(chosen)
 
     def _subagent_items(self) -> List[Dict[str, str]]:
         items: List[Dict[str, str]] = []
